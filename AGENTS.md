@@ -12,6 +12,37 @@
 - Install: `npx skills add <owner>/<repo> --skill <name> -g`, then `./agents/sync-skills.sh`
 - Per-agent dirs (`~/.claude/skills`, `~/.omp/agent/skills`, …) hold generated symlinks only; never copy skill content there by hand
 
+## Model Access: CLIProxyAPI Hub
+Every machine set up from these dotfiles reaches models through the self-hosted CLIProxyAPI hub instead of logging each harness into provider subscriptions.
+
+- Endpoint: `https://cliproxy.risktozero.sh` (Anthropic API at the root, OpenAI-compatible API at `/v1`). Source and deployment: `~/projects/CLIProxyAPI` on the home server (`deploy/hub/README.md`).
+- Keys: one API key per machine, server or agent, named after it, created at `https://cliproxy.risktozero.sh/hub.html` (Google sign-in, `mattheweoro@gmail.com` only). Never share a key between machines; revoke unused keys on the same page.
+- Subscriptions (Claude, ChatGPT/Codex, Kimi) are signed in only on the hub dashboard. Do not log a harness into a subscription directly: refresh tokens are single-use, so a second login on a machine fights the hub's and signs one of them out.
+- Secrets: the key goes only in `zsh/secrets.zsh` (gitignored). `claude/.claude/settings.json`, `codex/.codex/config.toml` and `omp/agent/models.yml` are tracked, so they reference env vars and never contain the key. Add new variable names (without values) to `zsh/secrets.example.zsh`.
+
+  ```sh
+  export CLIPROXY_BASE_URL="https://cliproxy.risktozero.sh"
+  export CLIPROXY_API_KEY="<key from the dashboard>"
+  ```
+
+  Processes not started from zsh (systemd units, launchd agents, GUI apps) need the same variables in their own environment file.
+
+### Hook up every installed harness
+When setting up or auditing a machine, detect installed harnesses (`command -v claude codex omp kimi amp opencode droid hermes`), point each one at the hub, back up each config before editing, and report which were configured and which were skipped.
+
+| Harness | Configuration |
+| --- | --- |
+| Claude Code | In `zsh/secrets.zsh`: `export ANTHROPIC_BASE_URL="$CLIPROXY_BASE_URL"` and `export ANTHROPIC_AUTH_TOKEN="$CLIPROXY_API_KEY"`. Not in the tracked `settings.json` `env` block. |
+| Codex | `codex/.codex/config.toml`: top-level `model_provider = "cliproxy"` and `[model_providers.cliproxy]` with `name = "CLIProxyAPI"`, `base_url = "https://cliproxy.risktozero.sh/v1"`, `wire_api = "responses"`, `env_key = "CLIPROXY_API_KEY"`, `requires_openai_auth = false`, `supports_websockets = true`. |
+| OMP | A `cliproxy` provider in `omp/agent/models.yml` with the hub `baseUrl` and `apiKey: CLIPROXY_API_KEY` (the env var name, not the value). Take `api`, `auth` and discovery fields from `omp://models.md`. |
+| Others (Kimi Code, Amp, opencode, Droid, Hermes, ...) | The tool's custom provider or base-URL setting, with the hub URL in the format it speaks (Anthropic at the root, OpenAI at `/v1`) and the key read from `CLIPROXY_API_KEY`. Look up the exact field names in the tool's docs; do not guess. |
+
+Verify the key with `curl -s "$CLIPROXY_BASE_URL/v1/models" -H "Authorization: Bearer $CLIPROXY_API_KEY"` (expects a JSON model list), then send a one-line prompt from each configured harness.
+
+Claude subscriptions are intended for Claude Code. Routing them through other harnesses works through the hub but raises the risk of account action, so prefer non-Claude models in other harnesses when a choice exists.
+
+The `cliproxy/` package (local Docker CLIProxyAPIPlus, Codex-only) is superseded by the hub; do not install it on new machines.
+
 ## Code Style Guidelines
 
 ### Shell Scripts (install.sh)
