@@ -49,5 +49,5 @@
   "env": {
     "ANTHROPIC_BASE_URL": "https://cliproxy.risktozero.sh"
   },
-  "apiKeyHelper": "printf %s \"$CLIPROXY_API_KEY\""
+  "apiKeyHelper": "cat \"$HOME/.config/cliproxy/api-key\""
 }

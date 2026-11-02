@@ -1,8 +1,9 @@
 providers:
-  # CLIProxyAPI hub (see AGENTS.md). The key comes from CLIPROXY_API_KEY in zsh/secrets.zsh.
+  # CLIProxyAPI hub (see AGENTS.md). The key is read from ~/.config/cliproxy/api-key so
+  # sessions started outside zsh (herdr, tern, services) authenticate too.
   cliproxy:
     baseUrl: https://cliproxy.risktozero.sh
-    apiKey: CLIPROXY_API_KEY
+    apiKey: '!cat "$HOME/.config/cliproxy/api-key"'
     api: anthropic-messages
     auth: apiKey
     discovery:
