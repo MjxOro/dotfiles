@@ -16,28 +16,36 @@
 Every machine set up from these dotfiles reaches models through the self-hosted CLIProxyAPI hub instead of logging each harness into provider subscriptions.
 
 - Endpoint: `https://cliproxy.risktozero.sh` (Anthropic API at the root, OpenAI-compatible API at `/v1`). Source and deployment: `~/projects/CLIProxyAPI` on the home server (`deploy/hub/README.md`).
-- Keys: one API key per machine, server or agent, named after it, created at `https://cliproxy.risktozero.sh/hub.html` (Google sign-in, `mattheweoro@gmail.com` only). Never share a key between machines; revoke unused keys on the same page.
+- Keys: one API key per harness per machine, named `<host>-<harness>` (for example `macmini-claude`, `kitchen-codex`, `buildbox-agent`), created at `https://cliproxy.risktozero.sh/hub.html` (Google sign-in, `mattheweoro@gmail.com` only). The dashboard then shows usage per harness, and revoking one harness's key leaves the others working. Never share a key between machines or harnesses.
 - Subscriptions (Claude, ChatGPT/Codex, Kimi) are signed in only on the hub dashboard. Do not log a harness into a subscription directly: refresh tokens are single-use, so a second login on a machine fights the hub's and signs one of them out.
-- Secrets: the key goes only in `zsh/secrets.zsh` (gitignored). `claude/.claude/settings.json`, `codex/.codex/config.toml` and `omp/agent/models.yml` are tracked, so they reference env vars and never contain the key. Add new variable names (without values) to `zsh/secrets.example.zsh`.
+
+### Keep each harness isolated
+Generic provider variables are read by many tools at once, so exporting them globally reroutes or breaks harnesses that were never meant to use the hub: OMP falls back to `ANTHROPIC_BASE_URL` / `OPENAI_BASE_URL` for its own providers, the Hermes Claude-subscription plugin rejects every request while `ANTHROPIC_BASE_URL`, `ANTHROPIC_AUTH_TOKEN` or `ANTHROPIC_API_KEY` is set, and SDK-based agents pick them up silently.
+
+- Never export `ANTHROPIC_BASE_URL`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_API_KEY`, `OPENAI_BASE_URL` or `OPENAI_API_KEY` from `zsh/secrets.zsh`, `.zshrc` or any shared environment file. Each harness gets the hub only through its own config or its own launcher.
+- Store each key in its own file, outside every repo: `~/.config/cliproxy/<harness>.key` (directory 700, files 600).
+- `zsh/secrets.zsh` (gitignored) may export only `CLIPROXY_`-prefixed names, which no tool reads unless configured to; list the names (without values) in `zsh/secrets.example.zsh`:
 
   ```sh
   export CLIPROXY_BASE_URL="https://cliproxy.risktozero.sh"
-  export CLIPROXY_API_KEY="<key from the dashboard>"
+  export CLIPROXY_CODEX_KEY="$(cat ~/.config/cliproxy/codex.key 2>/dev/null)"
+  export CLIPROXY_OMP_KEY="$(cat ~/.config/cliproxy/omp.key 2>/dev/null)"
   ```
 
-  Processes not started from zsh (systemd units, launchd agents, GUI apps) need the same variables in their own environment file.
+- Tracked configs (`claude/.claude/settings.json`, `codex/.codex/config.toml`, `omp/agent/models.yml`) may name a variable or key file but never contain a key.
+- Processes not started from zsh (systemd units, launchd agents, GUI apps) need the variables in their own environment file, or a harness setting that reads the key file directly.
 
 ### Hook up every installed harness
-When setting up or auditing a machine, detect installed harnesses (`command -v claude codex omp kimi amp opencode droid hermes`), point each one at the hub, back up each config before editing, and report which were configured and which were skipped.
+When setting up or auditing a machine, detect installed harnesses (`command -v claude codex omp kimi amp opencode droid hermes`), create a key for each, back up each config before editing, point it at the hub, and report which were configured and which were skipped.
 
-| Harness | Configuration |
-| --- | --- |
-| Claude Code | In `zsh/secrets.zsh`: `export ANTHROPIC_BASE_URL="$CLIPROXY_BASE_URL"` and `export ANTHROPIC_AUTH_TOKEN="$CLIPROXY_API_KEY"`. Not in the tracked `settings.json` `env` block. |
-| Codex | `codex/.codex/config.toml`: top-level `model_provider = "cliproxy"` and `[model_providers.cliproxy]` with `name = "CLIProxyAPI"`, `base_url = "https://cliproxy.risktozero.sh/v1"`, `wire_api = "responses"`, `env_key = "CLIPROXY_API_KEY"`, `requires_openai_auth = false`, `supports_websockets = true`. |
-| OMP | A `cliproxy` provider in `omp/agent/models.yml` with the hub `baseUrl` and `apiKey: CLIPROXY_API_KEY` (the env var name, not the value). Take `api`, `auth` and discovery fields from `omp://models.md`. |
-| Others (Kimi Code, Amp, opencode, Droid, Hermes, ...) | The tool's custom provider or base-URL setting, with the hub URL in the format it speaks (Anthropic at the root, OpenAI at `/v1`) and the key read from `CLIPROXY_API_KEY`. Look up the exact field names in the tool's docs; do not guess. |
+| Harness | Key | Configuration |
+| --- | --- | --- |
+| Claude Code | `~/.config/cliproxy/claude.key` | `claude/.claude/settings.json`: `"env": {"ANTHROPIC_BASE_URL": "https://cliproxy.risktozero.sh"}` and `"apiKeyHelper": "cat ~/.config/cliproxy/claude.key"`. Settings `env` applies only to Claude Code, and the helper also works when Claude Code is not launched from zsh. |
+| Codex | `codex.key` → `CLIPROXY_CODEX_KEY` | `codex/.codex/config.toml`: top-level `model_provider = "cliproxy"` and `[model_providers.cliproxy]` with `name = "CLIProxyAPI"`, `base_url = "https://cliproxy.risktozero.sh/v1"`, `wire_api = "responses"`, `env_key = "CLIPROXY_CODEX_KEY"`, `requires_openai_auth = false`, `supports_websockets = true`. |
+| OMP | `omp.key` → `CLIPROXY_OMP_KEY` | A separate `cliproxy` provider in `omp/agent/models.yml` with the hub `baseUrl` and `apiKey: CLIPROXY_OMP_KEY` (the variable name, not the value). Do not override the built-in `anthropic`/`openai` providers. Take `api`, `auth` and discovery fields from `omp://models.md`. |
+| Others (Kimi Code, Amp, opencode, Droid, Hermes, ...) | `<harness>.key` → `CLIPROXY_<HARNESS>_KEY` | A separate custom provider or profile in the tool's own config, with the hub URL in the format it speaks (Anthropic at the root, OpenAI at `/v1`) and its own key variable. If the tool only reads generic variables, wrap just that command in `zsh/aliases.zsh` so they reach that one process, e.g. `tool() { OPENAI_BASE_URL="$CLIPROXY_BASE_URL/v1" OPENAI_API_KEY="$CLIPROXY_TOOL_KEY" command tool "$@"; }`. Look up which variables and fields the tool reads in its docs; do not guess. |
 
-Verify the key with `curl -s "$CLIPROXY_BASE_URL/v1/models" -H "Authorization: Bearer $CLIPROXY_API_KEY"` (expects a JSON model list), then send a one-line prompt from each configured harness.
+Verify every key with `curl -s "$CLIPROXY_BASE_URL/v1/models" -H "Authorization: Bearer $(cat ~/.config/cliproxy/<harness>.key)"` (expects a JSON model list), send a one-line prompt from each configured harness, and confirm each key shows up under API keys on the dashboard.
 
 Claude subscriptions are intended for Claude Code. Routing them through other harnesses works through the hub but raises the risk of account action, so prefer non-Claude models in other harnesses when a choice exists.
 
