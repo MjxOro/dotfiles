@@ -29,13 +29,14 @@ Every machine set up from these dotfiles reaches models through the self-hosted 
 - Tracked configs (`claude/.claude/settings.json`, `codex/.codex/config.toml`, `omp/agent/models.yml`) reference `CLIPROXY_API_KEY` and never contain the key.
 
 ### Hook up every installed harness
-When setting up or auditing a machine, detect installed harnesses (`command -v claude codex omp kimi amp opencode droid hermes`), back up each config before editing, point each at the hub, and report which were configured and which were skipped.
+When setting up or auditing a machine, detect installed harnesses (`command -v claude codex omp omo kimi amp opencode droid hermes`), back up each config before editing, point each at the hub, and report which were configured and which were skipped.
 
 | Harness | Configuration |
 | --- | --- |
 | Claude Code | `claude/.claude/settings.json`: `"env": {"ANTHROPIC_BASE_URL": "https://cliproxy.risktozero.sh"}` and `"apiKeyHelper": "printf %s \"$CLIPROXY_API_KEY\""`. Settings `env` applies only to Claude Code. |
 | Codex | `codex/.codex/config.toml`: top-level `model_provider = "cliproxy"` and `[model_providers.cliproxy]` with `name = "CLIProxyAPI"`, `base_url = "https://cliproxy.risktozero.sh/v1"`, `wire_api = "responses"`, `env_key = "CLIPROXY_API_KEY"`, `requires_openai_auth = false`, `supports_websockets = true`. |
 | OMP | A separate `cliproxy` provider in `omp/agent/models.yml` with the hub `baseUrl` and `apiKey: CLIPROXY_API_KEY` (the variable name). Leave the built-in `anthropic`/`openai` providers alone. Take `api`, `auth` and discovery fields from `omp://models.md`. |
+| OmO | `~/.omo/agent/models.json` (local, not in this repo): a separate `cliproxy` provider with `baseUrl: https://cliproxy.risktozero.sh/v1` and the key from `CLIPROXY_API_KEY`, then `omo models discover cliproxy` to fill its model list. Point `model_profiles`, `categories` and `agents` in `~/.omo/omo.jsonc` at `cliproxy/<model>` instead of `anthropic-subscription/...`. Confirm the provider fields against `omo --help` and its docs. |
 | Others (Kimi Code, Amp, opencode, Droid, Hermes, ...) | The tool's own custom-provider setting with the hub URL (Anthropic at the root, OpenAI at `/v1`) and `CLIPROXY_API_KEY`. If a tool only reads the generic variables, wrap that one command in `zsh/aliases.zsh`, e.g. `tool() { OPENAI_BASE_URL="$CLIPROXY_BASE_URL/v1" OPENAI_API_KEY="$CLIPROXY_API_KEY" command tool "$@"; }`. Check the tool's docs for field names; do not guess. |
 
 Processes not started from zsh (systemd units, launchd agents, GUI apps) need `CLIPROXY_API_KEY` in their own environment file.
