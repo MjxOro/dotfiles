@@ -2,14 +2,14 @@ theme:
   dark: poimandres-terminal
   light: light
 modelRoles:
-  default: anthropic/claude-opus-5-5:high
-  plan: anthropic/claude-opus-5-5:high
-  slow: anthropic/claude-opus-5-5:xhigh
-  designer: anthropic/claude-opus-5-5:high
-  task: anthropic/claude-sonnet-5-5:low
-  vision: anthropic/claude-sonnet-5-5:low
-  smol: anthropic/claude-haiku-5-5:low
-  commit: anthropic/claude-haiku-5-5:low
+  default: cliproxy/claude-opus-5-5:high
+  plan: cliproxy/claude-opus-5-5:high
+  slow: cliproxy/claude-opus-5-5:xhigh
+  designer: cliproxy/claude-opus-5-5:high
+  task: cliproxy/claude-sonnet-5-5:low
+  vision: cliproxy/claude-sonnet-5-5:low
+  smol: cliproxy/claude-haiku-5-5:low
+  commit: cliproxy/claude-haiku-5-5:low
 task:
   agentModelOverrides:
     {}

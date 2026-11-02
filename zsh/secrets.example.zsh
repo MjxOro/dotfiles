@@ -20,3 +20,7 @@
 # export ANTHROPIC_API_KEY=sk-ant-your-anthropic-key-here
 # export CLAUDE_API_KEY=your-claude-key-here
 # export GEMINI_API_KEY=
+
+# CLIProxyAPI hub: create a key per machine at https://cliproxy.risktozero.sh/hub.html
+# export CLIPROXY_BASE_URL="https://cliproxy.risktozero.sh"
+# export CLIPROXY_API_KEY=your_machine_key_here

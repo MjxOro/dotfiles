@@ -1,1 +1,9 @@
-providers: {}
+providers:
+  # CLIProxyAPI hub (see AGENTS.md). The key comes from CLIPROXY_API_KEY in zsh/secrets.zsh.
+  cliproxy:
+    baseUrl: https://cliproxy.risktozero.sh
+    apiKey: CLIPROXY_API_KEY
+    api: anthropic-messages
+    auth: apiKey
+    discovery:
+      type: openai-models-list

@@ -45,5 +45,9 @@
     }
   },
   "theme": "dark",
-  "claude.general.allowDangerouslySkipPermissions": true
+  "claude.general.allowDangerouslySkipPermissions": true,
+  "env": {
+    "ANTHROPIC_BASE_URL": "https://cliproxy.risktozero.sh"
+  },
+  "apiKeyHelper": "printf %s \"$CLIPROXY_API_KEY\""
 }
