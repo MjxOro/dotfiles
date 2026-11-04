@@ -16,6 +16,7 @@
 Every machine set up from these dotfiles reaches models through the self-hosted CLIProxyAPI hub instead of logging each harness into provider subscriptions.
 
 - Endpoint: `https://cliproxy.risktozero.sh` (Anthropic API at the root, OpenAI-compatible API at `/v1`). Source and deployment: `~/projects/CLIProxyAPI` on the home server (`deploy/hub/README.md`).
+- Models: the Claude subscriptions signed in on the hub, plus OpenGateway's DeepSeek models (`deepseek/deepseek-v4.1-flash-ultrafast`, `deepseek/deepseek-v4-pro`, `deepseek/deepseek-v4-flash`, `deepseek/deepseek-flash`), which the hub forwards to `https://apis.opengateway.ai/v1` with the OpenGateway key from its own config (pay per use). Both API formats work for every model.
 - Key: one API key per machine, named after the host, created at `https://cliproxy.risktozero.sh/hub.html` (Google sign-in, `mattheweoro@gmail.com` only). Every harness on that machine uses it.
 - Subscriptions (Claude, ChatGPT/Codex, Kimi) are signed in only on the hub dashboard. Do not log a harness into a subscription directly: refresh tokens are single-use, so a second login on a machine fights the hub's and signs one of them out.
 - The key lives in `~/.config/cliproxy/api-key` (directory 700, file 600), outside every repo. Harnesses read that file directly, so sessions started outside zsh (herdr, tern, services, GUI apps) authenticate too. `zsh/secrets.zsh` derives the variables from it for scripts:
