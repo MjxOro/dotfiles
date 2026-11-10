@@ -14,71 +14,71 @@
     "frontend-design@claude-plugins-official": [
       {
         "scope": "user",
-        "installPath": "/home/mjxoro/.claude/plugins/cache/claude-plugins-official/frontend-design/f359d43b4060",
-        "version": "f359d43b4060",
+        "installPath": "/home/mjxoro/.claude/plugins/cache/claude-plugins-official/frontend-design/58267944f921",
+        "version": "58267944f921",
         "installedAt": "2026-01-11T06:42:20.043Z",
-        "lastUpdated": "2026-10-11T04:46:21.788Z",
-        "gitCommitSha": "f359d43b406057f1a8cdbc4ea93b827642c162e6"
+        "lastUpdated": "2026-10-23T20:09:54.834Z",
+        "gitCommitSha": "58267944f92187b7d6a1c822165c96c81c864806"
       }
     ],
     "context7@claude-plugins-official": [
       {
         "scope": "user",
-        "installPath": "/home/mjxoro/.claude/plugins/cache/claude-plugins-official/context7/f359d43b4060",
-        "version": "f359d43b4060",
+        "installPath": "/home/mjxoro/.claude/plugins/cache/claude-plugins-official/context7/58267944f921",
+        "version": "58267944f921",
         "installedAt": "2026-01-11T06:42:48.687Z",
-        "lastUpdated": "2026-10-11T04:46:21.779Z",
-        "gitCommitSha": "f359d43b406057f1a8cdbc4ea93b827642c162e6"
+        "lastUpdated": "2026-10-23T20:09:54.826Z",
+        "gitCommitSha": "58267944f92187b7d6a1c822165c96c81c864806"
       }
     ],
     "feature-dev@claude-plugins-official": [
       {
         "scope": "user",
-        "installPath": "/home/mjxoro/.claude/plugins/cache/claude-plugins-official/feature-dev/f359d43b4060",
-        "version": "f359d43b4060",
+        "installPath": "/home/mjxoro/.claude/plugins/cache/claude-plugins-official/feature-dev/58267944f921",
+        "version": "58267944f921",
         "installedAt": "2026-01-11T06:43:07.422Z",
-        "lastUpdated": "2026-10-11T04:46:21.791Z",
-        "gitCommitSha": "f359d43b406057f1a8cdbc4ea93b827642c162e6"
+        "lastUpdated": "2026-10-23T20:09:54.836Z",
+        "gitCommitSha": "58267944f92187b7d6a1c822165c96c81c864806"
       }
     ],
     "code-review@claude-plugins-official": [
       {
         "scope": "user",
-        "installPath": "/home/mjxoro/.claude/plugins/cache/claude-plugins-official/code-review/f359d43b4060",
-        "version": "f359d43b4060",
+        "installPath": "/home/mjxoro/.claude/plugins/cache/claude-plugins-official/code-review/58267944f921",
+        "version": "58267944f921",
         "installedAt": "2026-01-11T06:43:12.140Z",
-        "lastUpdated": "2026-10-11T04:46:21.786Z",
-        "gitCommitSha": "f359d43b406057f1a8cdbc4ea93b827642c162e6"
+        "lastUpdated": "2026-10-23T20:09:54.829Z",
+        "gitCommitSha": "58267944f92187b7d6a1c822165c96c81c864806"
       }
     ],
     "serena@claude-plugins-official": [
       {
         "scope": "user",
-        "installPath": "/home/mjxoro/.claude/plugins/cache/claude-plugins-official/serena/f359d43b4060",
-        "version": "f359d43b4060",
+        "installPath": "/home/mjxoro/.claude/plugins/cache/claude-plugins-official/serena/58267944f921",
+        "version": "58267944f921",
         "installedAt": "2026-01-11T06:43:15.719Z",
-        "lastUpdated": "2026-10-11T04:46:21.777Z",
-        "gitCommitSha": "f359d43b406057f1a8cdbc4ea93b827642c162e6"
+        "lastUpdated": "2026-10-23T20:09:54.823Z",
+        "gitCommitSha": "58267944f92187b7d6a1c822165c96c81c864806"
       }
     ],
     "github@claude-plugins-official": [
       {
         "scope": "user",
-        "installPath": "/home/mjxoro/.claude/plugins/cache/claude-plugins-official/github/f359d43b4060",
-        "version": "f359d43b4060",
+        "installPath": "/home/mjxoro/.claude/plugins/cache/claude-plugins-official/github/58267944f921",
+        "version": "58267944f921",
         "installedAt": "2026-01-11T06:43:17.912Z",
-        "lastUpdated": "2026-10-11T04:46:21.774Z",
-        "gitCommitSha": "f359d43b406057f1a8cdbc4ea93b827642c162e6"
+        "lastUpdated": "2026-10-23T20:09:54.821Z",
+        "gitCommitSha": "58267944f92187b7d6a1c822165c96c81c864806"
       }
     ],
     "commit-commands@claude-plugins-official": [
       {
         "scope": "user",
-        "installPath": "/home/mjxoro/.claude/plugins/cache/claude-plugins-official/commit-commands/f359d43b4060",
-        "version": "f359d43b4060",
+        "installPath": "/home/mjxoro/.claude/plugins/cache/claude-plugins-official/commit-commands/58267944f921",
+        "version": "58267944f921",
         "installedAt": "2026-01-11T06:43:19.854Z",
-        "lastUpdated": "2026-10-11T04:46:21.784Z",
-        "gitCommitSha": "f359d43b406057f1a8cdbc4ea93b827642c162e6"
+        "lastUpdated": "2026-10-23T20:09:54.832Z",
+        "gitCommitSha": "58267944f92187b7d6a1c822165c96c81c864806"
       }
     ],
     "typescript-lsp@claude-plugins-official": [
