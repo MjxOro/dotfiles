@@ -309,6 +309,32 @@ _install_herdr_script() {
   else print_message "$YELLOW" "  herdr installation skipped."; fi
 }
 
+# CLIProxyAPI hub key: one key per machine, created at https://cliproxy.risktozero.sh/hub.html.
+# Claude Code, OMP and zsh/cliproxy.zsh read it from this file (see AGENTS.md).
+setup_cliproxy_key() {
+  local key_dir="$HOME/.config/cliproxy"
+  local key_file="$key_dir/api-key"
+  local hub_url="https://cliproxy.risktozero.sh/hub.html"
+  local key=""
+  if [ -s "$key_file" ]; then
+    if [ "$QUIET" = false ]; then print_message "$GREEN" "  CLIProxyAPI hub key present ($key_file)."; fi
+    return 0
+  fi
+  if [ "$INTERACTIVE" = false ]; then
+    print_message "$YELLOW" "  No CLIProxyAPI hub key: create one for this machine at $hub_url and save it to $key_file (mode 600)."
+    return 0
+  fi
+  read -r -s -p "$(echo -e "${YELLOW}  Paste this machine's CLIProxyAPI hub key from $hub_url (empty to skip): ${NC}")" key
+  echo
+  if [ -z "$key" ]; then
+    print_message "$YELLOW" "  Hub key skipped: Claude Code and OMP cannot reach the hub until $key_file exists."
+    return 0
+  fi
+  mkdir -p "$key_dir" && chmod 700 "$key_dir" || return 1
+  (umask 077 && printf '%s\n' "$key" >"$key_file") || return 1
+  print_message "$GREEN" "  Hub key saved to $key_file."
+}
+
 # Node Version Manager (nvm) installer
 _install_nvm() {
   # Optional nvm installation, disabled by default for Bun-first setups

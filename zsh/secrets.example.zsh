@@ -21,6 +21,5 @@
 # export CLAUDE_API_KEY=your-claude-key-here
 # export GEMINI_API_KEY=
 
-# CLIProxyAPI hub: create a key per machine at https://cliproxy.risktozero.sh/hub.html
-# export CLIPROXY_BASE_URL="https://cliproxy.risktozero.sh"
-# export CLIPROXY_API_KEY=your_machine_key_here
+# CLIProxyAPI hub: zsh/cliproxy.zsh exports CLIPROXY_BASE_URL and CLIPROXY_API_KEY from
+# ~/.config/cliproxy/api-key (install.sh prompts for it). Nothing to set here.
