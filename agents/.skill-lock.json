@@ -18,6 +18,69 @@
       "skillFolderHash": "82def67855a0d2aad7794207951820fa5422fdb0",
       "installedAt": "2026-09-17T02:12:29.999Z",
       "updatedAt": "2026-09-17T02:12:29.999Z"
+    },
+    "anti-reversing-techniques": {
+      "source": "wshobson/agents",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/wshobson/agents.git",
+      "skillPath": "plugins/reverse-engineering/skills/anti-reversing-techniques/SKILL.md",
+      "skillFolderHash": "ae581d160ffd5bc38b0145554bdff97991f13bb7",
+      "installedAt": "2026-10-12T17:00:23.760Z",
+      "updatedAt": "2026-10-12T17:00:23.760Z"
+    },
+    "binary-analysis-patterns": {
+      "source": "wshobson/agents",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/wshobson/agents.git",
+      "skillPath": "plugins/reverse-engineering/skills/binary-analysis-patterns/SKILL.md",
+      "skillFolderHash": "a248637539b7d3e728b18d1ac4cac13b58ed186f",
+      "installedAt": "2026-10-12T17:00:23.762Z",
+      "updatedAt": "2026-10-12T17:00:23.762Z"
+    },
+    "memory-forensics": {
+      "source": "wshobson/agents",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/wshobson/agents.git",
+      "skillPath": "plugins/reverse-engineering/skills/memory-forensics/SKILL.md",
+      "skillFolderHash": "7ccb0a2b92116418b41f69b9c0d991750f3a6b19",
+      "installedAt": "2026-10-12T17:00:23.765Z",
+      "updatedAt": "2026-10-12T17:00:23.765Z"
+    },
+    "protocol-reverse-engineering": {
+      "source": "wshobson/agents",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/wshobson/agents.git",
+      "skillPath": "plugins/reverse-engineering/skills/protocol-reverse-engineering/SKILL.md",
+      "skillFolderHash": "54459712f1873c743c564ba20334883fd80dcbb3",
+      "installedAt": "2026-10-12T17:00:23.766Z",
+      "updatedAt": "2026-10-12T17:00:23.766Z"
+    },
+    "ctf-reverse": {
+      "source": "ljagiello/ctf-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/ljagiello/ctf-skills.git",
+      "skillPath": "ctf-reverse/SKILL.md",
+      "skillFolderHash": "970fee3b54314a714aeeaaa054d7a6b197d95424",
+      "installedAt": "2026-10-12T17:00:26.379Z",
+      "updatedAt": "2026-10-12T17:00:26.379Z"
+    },
+    "vm-and-bytecode-reverse": {
+      "source": "yaklang/hack-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/yaklang/hack-skills.git",
+      "skillPath": "skills/vm-and-bytecode-reverse/SKILL.md",
+      "skillFolderHash": "5ac00a7f21c5396b1065482d333f06e94e1dad60",
+      "installedAt": "2026-10-12T17:00:30.812Z",
+      "updatedAt": "2026-10-12T17:00:30.812Z"
+    },
+    "rev-frida": {
+      "source": "p4nda0s/reverse-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/p4nda0s/reverse-skills.git",
+      "skillPath": "skills/rev-frida/SKILL.md",
+      "skillFolderHash": "3be049cdea3aca1bf45e266f0bd23ada79e63ec2",
+      "installedAt": "2026-10-12T17:00:33.382Z",
+      "updatedAt": "2026-10-12T17:00:33.382Z"
     }
   },
   "dismissed": {}
