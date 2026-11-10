@@ -2,30 +2,30 @@ theme:
   dark: poimandres-terminal
   light: light
 modelRoles:
-  default: cliproxy/claude-opus-5-5:high
   plan: cliproxy/claude-opus-5-5:high
   slow: cliproxy/claude-opus-5-5:xhigh
   designer: cliproxy/claude-opus-5-5:high
   task: cliproxy/claude-sonnet-5-5:low
   vision: cliproxy/claude-sonnet-5-5:low
-  smol: cliproxy/claude-haiku-5-5:low
+  smol: zhipu-coding-plan/glm-5.3:max
   commit: cliproxy/claude-haiku-5-5:low
 task:
-  agentModelOverrides:
-    {}
-  disabledAgents:
-    []
-disabledExtensions:
-  []
+  agentModelOverrides: {}
+  disabledAgents: []
+disabledExtensions: []
 statusLine:
   preset: default
   separator: pipe
 display:
   showTokenUsage: true
 symbolPreset: nerd
-setupVersion: 2
+setupVersion: 3
 composer:
   shape: borderless
 dev:
   autoqaConsent: denied
 extendedContext: false
+claudeResets:
+  autoRedeem: "no"
+update:
+  auto: true
