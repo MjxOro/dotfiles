@@ -9,6 +9,7 @@ modelRoles:
   vision: cliproxy/claude-sonnet-5-5:low
   smol: zhipu-coding-plan/glm-5.3:max
   commit: cliproxy/claude-haiku-5-5:low
+  default: cliproxy/claude-opus-5-5
 task:
   agentModelOverrides: {}
   disabledAgents: []
