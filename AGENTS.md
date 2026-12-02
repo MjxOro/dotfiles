@@ -1,11 +1,12 @@
 # Agent Guidelines for Dotfiles Repository
 
 ## Build/Lint/Test Commands
-- **Installation**: `./install.sh` - Main setup script for linking dotfiles and installing dependencies
-- **Selective Installation**: `./install.sh -p nvim,zsh,tmux` - Install specific packages only
+- **Installation**: `./install.sh` - Ensures Go, builds the Go installer in `installer/` and runs it (tool checklist + dotfile linking)
+- **Selective Installation**: `./install.sh -p nvim,zsh,tmux` - Link specific packages only
 - **Neovim**: Uses LazyVim plugin manager; plugins auto-install on first Neovim launch
-- **Link Only**: `./install.sh -l` - Only create symlinks without installing dependencies
+- **Link Only**: `./install.sh -l` - Only create symlinks without installing tools
 - **Unlink**: `./install.sh -u` - Remove all managed dotfile symlinks
+- **Installer check**: `cd installer && go vet ./... && go build -o .bin/dotfiles-install .`
 
 ## Agent Skills
 - Canonical store: `agents/skills/<name>/SKILL.md` (tracked, shared by Claude/Codex/Kimi/OMP)
@@ -45,12 +46,13 @@ The `cliproxy/` package (local Docker CLIProxyAPIPlus, Codex-only) is superseded
 
 ## Code Style Guidelines
 
-### Shell Scripts (install.sh)
-- Use `#!/usr/bin/env bash` shebang
-- Enable strict error handling with `set -e`, `set -E`, `trap`
-- Use meaningful variable names with underscores
-- Color output using ANSI codes for better UX
-- Provide clear error messages and exit codes
+### Installer (install.sh, installer/)
+- `install.sh` stays a minimal bash bootstrap (`set -euo pipefail`): ensure Go ≥ 1.21 (official tarball in `~/.local/go`), `go build` into `installer/.bin/`, exec the binary
+- Tools are declared in `installer/tools.go` (detection + per-OS install method); package link exceptions in `installer/dotfiles.go` (`packageRules`)
+- A tool without an installer for the current OS must not be offered; set `Only` or omit the method instead of printing manual instructions
+- Never let an upstream installer prompt or edit `~/.zshrc`: stdin is closed for every job, and rc-editing installers get their opt-out env var
+- Every question is asked before the first install starts; jobs run unattended and log to `~/.cache/dotfiles-install/<timestamp>/`
+- UI stack: Charm v2 (`charm.land/huh/v2` for the single question form, `charm.land/bubbletea/v2` + `bubbles/v2/spinner` for the job board, `charm.land/lipgloss/v2` for styling, printed through `lipgloss.Print*` so piped output has no escape codes); flags via `spf13/pflag`
 
 ### Lua Configuration (nvim/)
 - Follow LazyVim patterns and structure
