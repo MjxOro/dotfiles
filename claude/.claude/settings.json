@@ -4,6 +4,11 @@
     "ANTHROPIC_BASE_URL": "https://cliproxy.risktozero.sh"
   },
   "model": "opus",
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
+  },
   "hooks": {
     "SessionStart": [
       {
