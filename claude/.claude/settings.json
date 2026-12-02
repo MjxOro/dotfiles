@@ -1,4 +1,8 @@
 {
+  "apiKeyHelper": "cat \"$HOME/.config/cliproxy/api-key\"",
+  "env": {
+    "ANTHROPIC_BASE_URL": "https://cliproxy.risktozero.sh"
+  },
   "model": "opus",
   "hooks": {
     "SessionStart": [
@@ -46,8 +50,9 @@
   },
   "theme": "dark",
   "claude.general.allowDangerouslySkipPermissions": true,
-  "env": {
-    "ANTHROPIC_BASE_URL": "https://cliproxy.risktozero.sh"
-  },
-  "apiKeyHelper": "cat \"$HOME/.config/cliproxy/api-key\""
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "high"
+    }
+  }
 }
