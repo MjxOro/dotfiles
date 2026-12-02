@@ -77,3 +77,51 @@ The `cliproxy/` package (local Docker CLIProxyAPIPlus, Codex-only) is superseded
 - Directories: Use tool names (nvim/, zsh/, tmux/, starship/)
 - Configuration files: Follow tool defaults (.zshrc, .tmux.conf)
 - Variables: snake_case for shell, camelCase where appropriate for Lua
+
+## Commits
+Commits are how the user reviews agent work: `git log --oneline` should read like a changelog, and each body should explain the change without opening the diff. History is also something agents learn from: the next agent copies whatever style it finds in `git log`. Write every commit as an example worth copying, and do not imitate older commits that list files or say "Update dotfiles".
+
+### Plan first, then commit
+- Before committing a working tree that mixes several changes, show the user the planned commits (subject plus files for each) and wait for approval. Skip this only for a single obvious change.
+- One logical change per commit. A refactor, the feature built on it, and an unrelated config bump are three commits.
+- Moves and renames go in a commit of their own, with no content changes. Git then detects the renames, and the review shows nothing but moves.
+- Commit only your own changes. Other edits in the tree belong to the user or another agent and stay uncommitted unless the user says otherwise. Use the harness's selective-commit tool when it has one (OMP: the eval `commit` namespace); otherwise stage hunks with `git add -p`.
+- Every commit builds and passes the checks that apply to it (installer: `go vet ./... && go build`). Order commits so that holds, for example by committing a refactor before the feature that uses it.
+- Never commit secrets or runtime state (sessions, caches, `*.db`, process lock files such as `*.db.lock` or `*.sync.lock`, credentials). Dependency lockfiles (`lazy-lock.json`, `go.sum`, `bun.lock`) are tracked. If runtime state shows up untracked, add it to `.gitignore` in a `chore` commit.
+
+### Subject: `type(scope): summary`
+- Types: `feat` (new capability), `fix` (bug), `refactor` (same behavior, different code), `perf`, `docs`, `test`, `ci`, `chore` (config bumps, pins, ignores, housekeeping), `revert`.
+- Scope: the package directory or area (`installer`, `nvim`, `zsh`, `tmux`, `omp`, `claude`, `codex`, `herdr`, `agents`). Leave it out when a commit spans several areas.
+- Breaking change (removed flag, moved file, changed link target): `type(scope)!:`, plus a `BREAKING CHANGE:` line in the body that says what the user must do.
+- Imperative mood, lower case, no trailing period, ≤ 72 characters, and it names the effect: `fix(installer): stop the Codex install from hanging on its launch prompt`, not `update runner.go` or `Update dotfiles`.
+
+### Body: why, effect, verification
+Write prose wrapped at 72 characters, not a list of edited files (the diff already shows that). Cover:
+1. **Why:** the problem, or what was wrong or missing before.
+2. **What changes for the user:** new behavior, commands, flags, or files on disk. Mention anything surprising or left undone.
+3. **How it was verified:** the commands that were run and what they showed. If nothing was run, say so.
+
+Bullets are fine when a commit really does contain several independent points.
+
+The reasons for a change go in the commit body. Do not add code comments that justify an edit ("changed to fix X", "now uses Y"). Comments in code explain the code to its next reader.
+
+### No agent attribution
+Never add `Co-authored-by`, `Assisted-by`, `Generated with`, session IDs, or any other line naming the agent, harness, or model. Turn off any harness setting that adds them automatically.
+
+### Example
+```
+refactor(installer)!: replace the bash installer with a Go binary
+
+The bash installer had grown into 16 sourced scripts with hand-rolled
+prompts and no way to go back. install.sh now only ensures Go, builds
+installer/ and runs it: one huh form asks every question up front,
+then a Bubble Tea board runs installs unattended with logs in
+~/.cache/dotfiles-install/.
+
+BREAKING CHANGE: cli/, distro/, installers/, lib/ and packages/ are
+gone; tools are declared in installer/tools.go.
+
+Verified: go vet and go build are clean; a -y run in a fresh Ubuntu
+24.04 container installed 17 tools and linked 11 packages with exit 0;
+Ctrl-C during the board exits 130 with no leftover processes.
+```
