@@ -39,7 +39,7 @@ relpath() {
   printf '%s%s' "$back" "${target#$common/}"
 }
 
-# Portable canonicalizer (mirrors lib/utils.sh resolve_path).
+# Portable canonicalizer (realpath, falling back to perl on systems without it).
 canonicalize() {
   local path="$1"
   if command -v realpath >/dev/null 2>&1; then
