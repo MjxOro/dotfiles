@@ -17,3 +17,7 @@ agent/cache/
 cache/
 agent/config.yml.lock
 agent/auth.json
+agent/*.db.lock
+agent/*.db.sync.lock
+agent/codex-client-version.json
+debug/

@@ -68,6 +68,8 @@ claude/.claude/policy-limits.json.signature*.json
 claude/.claude/mcp-needs-auth-cache.json
 claude/.claude/plugins/.last_inuse_sweep
 claude/.claude/sessions/
+claude/.claude/.last-update-result.json
+claude/.claude/plugins/store/
 
 # herdr session snapshots (pane scrollback/cwd history)
 herdr/session-snapshots/
