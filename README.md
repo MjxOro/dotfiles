@@ -108,7 +108,7 @@ The catalog lives in `installer/tools.go`. Each tool declares how it is detected
 | Neovim ≥ 0.11, ripgrep, fd, LazyGit, tree-sitter CLI | brew | apt (ripgrep, fd) / GitHub releases (Neovim in `~/.local/opt/nvim`, LazyGit, tree-sitter) | pacman |
 | Starship, eza | brew | install script / GitHub release | pacman |
 | Ghostty | brew cask | not offered (no package) | pacman |
-| Oh My Zsh, herdr, Claude Code, Codex, Kimi Code, OmO | install scripts | install scripts | install scripts |
+| Oh My Zsh, herdr, Claude Code, Codex, Antigravity CLI (agy), Kimi Code, OmO | install scripts | install scripts | install scripts |
 | Bun (runtime for OMP and Playwright) | install script | install script | install script |
 | OMP (preselected only on headless machines), Playwright (opt-in) | `bun install -g` | `bun install -g` | `bun install -g` |
 | nvm + Node LTS (opt-in, `--install-nvm`) | install script | install script | install script |

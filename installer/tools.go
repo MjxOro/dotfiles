@@ -125,6 +125,19 @@ func script(url string, opts scriptOpts) Installer {
 	}
 }
 
+// agyInstall runs Google's agy installer with `agy install --skip-path --skip-aliases`:
+// PATH comes from zsh/.zshrc, and the plain call appends to the linked rc file even when
+// ~/.local/bin is already on PATH. It fails if upstream drops the call it patches.
+func agyInstall(ctx *JobContext, _ Platform) error {
+	ctx.Status("running upstream installer")
+	return ctx.Sh(`installer="$(curl -fsSL https://antigravity.google/cli/install.sh)"
+case "$installer" in
+*'"$BINARY_PATH" install'*) ;;
+*) echo 'agy installer no longer runs "$BINARY_PATH" install; check it before installing' >&2; exit 1 ;;
+esac
+printf '%s\n' "$installer" | sed 's/"$BINARY_PATH" install/"$BINARY_PATH" install --skip-path --skip-aliases/' | bash`, nil)
+}
+
 func download(ctx *JobContext, url, dest string) error {
 	ctx.Status("downloading " + path.Base(url))
 	ctx.Log("GET " + url)
@@ -464,6 +477,11 @@ var tools = []Tool{
 		// The script asks "Start Codex now?" on /dev/tty, which a closed stdin does not prevent.
 		Custom:    map[OS]Installer{anyOS: script("https://chatgpt.com/codex/install.sh", scriptOpts{Env: map[string]string{"CODEX_NON_INTERACTIVE": "1"}})},
 		Installed: cmdInstalled("codex"),
+	},
+	{
+		ID: "agy", Label: "Antigravity CLI (agy)", Hint: "sign in once with `agy`", Group: "AI agents",
+		Custom:    map[OS]Installer{anyOS: agyInstall},
+		Installed: cmdInstalled("agy"),
 	},
 	{
 		ID: "kimi", Label: "Kimi Code", Group: "AI agents",
