@@ -10,9 +10,22 @@ modelRoles:
   smol: zhipu-coding-plan/glm-5.3:max
   commit: cliproxy/claude-haiku-5-5:low
   default: cliproxy/claude-opus-5-5
+  # Per-call model grant for pstack review panels (see ~/.omp/pstack/models.md).
+  # Their Gemini lane runs the `agy` agent instead and needs no grant.
+  pstack_deepseek: cliproxy/deepseek/deepseek-v4-pro:high
 task:
   agentModelOverrides: {}
   disabledAgents: []
+  # pstack: per-role models, one nested generation, isolated workers that return branches.
+  perCallModel: "on"
+  maxRecursionDepth: 2
+  isolation:
+    enabled: true
+    merge: branch
+    apply: false
+skills:
+  customDirectories:
+    - ~/.omp/pstack/upstream/skills
 disabledExtensions: []
 statusLine:
   preset: default
