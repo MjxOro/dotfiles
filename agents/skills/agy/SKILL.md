@@ -19,7 +19,7 @@ So hand agy whole tasks, let it work with its own tools, and never route another
 
 ## Run a task
 
-Run agy from the repository the task is about; agy works on the current directory.
+In OMP, call the `agy` tool (`omp/agent/extensions/agy.ts`) instead of the command below: it takes `task`, optional `model` and `effort`, follows the session's thinking level when no effort is given, clamps it to what the model offers, and resumes with `conversation`. Elsewhere, run agy from the repository the task is about; agy works on the current directory.
 
 ```bash
 agy --model gemini-4-hydrogen --effort high --dangerously-skip-permissions --output-format json \
