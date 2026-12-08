@@ -18,7 +18,7 @@ Start with [GUIDE.md](./GUIDE.md): her philosophy, how the flow works, and how t
 Settings in `../agent/config.yml`:
 
 - `skills.customDirectories` loads `upstream/skills`. Most pstack skills are hidden from the model's catalog and run only when you type them.
-- `task.perCallModel: on` lets a skill choose a model per subagent. A model passes only when it is a `modelRoles` value, which is why `pstack_deepseek` exists. Gemini needs no grant: its lane runs the `agy` agent (`../agent/agents/agy.md`), which hands the task to Google's Antigravity CLI on this machine.
+- `task.perCallModel: on` lets a skill choose a model per subagent. A model passes only when it is a `modelRoles` value, which is why `pstack_gemini` and `pstack_deepseek` exist.
 - `task.maxRecursionDepth: 2` lets a delegate run its own swarm or arena.
 - `task.isolation`: a task item with `isolated: true` gets a copy-on-write checkout. Its commits come back as branch `omp/task/<id>` and are not applied to your checkout.
 
@@ -32,7 +32,7 @@ The launcher does not use `herdr agent start`. Your panes run inside `herdr-hc-s
 
 ## Models
 
-`models.md` defaults: code, prose and judgment on Opus 5.5 xhigh. Swarm workers on Opus 5.5 high. Review and arena panels mix Opus 5.5, Gemini 4 Hydrogen and DeepSeek V4 Pro, because pstack relies on different vendors to catch different bugs. Gemini runs as an `agy` subagent with agy's own tools; Google's Antigravity terms allow that and forbid serving agy as a plain model, so the hub no longer lists Gemini. Upstream's panel also has Fable 5.2, which the hub's Claude subscriptions cannot run without usage credits; add it back to `models.md` once they can. Change roles with `/skill:setup-pstack`.
+`models.md` defaults: code, prose and judgment on Opus 5.5 xhigh. Swarm workers on Opus 5.5 high. Review and arena panels mix Opus 5.5, Gemini 4 Hydrogen and DeepSeek V4 Pro, because pstack relies on different vendors to catch different bugs. Gemini is a normal hub model (`cliproxy/gemini-4-hydrogen`, one entry per family, reasoning level from the effort suffix) backed by the host's agy; for work that should use agy's own tools there is the `agy` agent. Upstream's panel also has Fable 5.2, which the hub's Claude subscriptions cannot run without usage credits; add it back to `models.md` once they can. Change roles with `/skill:setup-pstack`.
 
 ## Not ported
 

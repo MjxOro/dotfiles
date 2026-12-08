@@ -10,8 +10,8 @@ modelRoles:
   smol: zhipu-coding-plan/glm-5.3:max
   commit: cliproxy/claude-haiku-5-5:low
   default: cliproxy/claude-opus-5-5
-  # Per-call model grant for pstack review panels (see ~/.omp/pstack/models.md).
-  # Their Gemini lane runs the `agy` agent instead and needs no grant.
+  # Per-call model grants for pstack review panels (see ~/.omp/pstack/models.md).
+  pstack_gemini: cliproxy/gemini-4-hydrogen:xhigh
   pstack_deepseek: cliproxy/deepseek/deepseek-v4-pro:high
 # One picker entry per model family; the reasoning level comes from the thinking level, not from extra ids.
 # The hub already lists one id per family. Every modelRoles value and agent model must stay inside this scope.

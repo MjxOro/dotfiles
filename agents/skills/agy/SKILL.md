@@ -5,17 +5,13 @@ description: "Delegate a task to Google's Antigravity CLI (agy) as a subagent: G
 
 # agy as a subagent
 
-`agy` is Google's Antigravity CLI. Each machine runs its own copy (`~/.local/bin/agy`), signed in with the user's Google account. The models come from that sign-in, not from the CLIProxyAPI hub.
+`agy` is Google's Antigravity CLI. Each machine runs its own copy (`~/.local/bin/agy`), signed in with the user's Google account. The hub also serves the account's Gemini models, running the hub host's own agy (see the **cliproxy-hub** skill); this skill is for running agy here, with its own tools.
 
 ## Terms
 
-Google's Antigravity terms (§6, Dec 1 2026) allow calling the unmodified agy as a tool or subagent from another harness, headless mode (`agy -p`), and ACP clients (`agy acp`). They forbid:
+The user's setup runs the unmodified `agy` everywhere: as a subagent or tool from another harness, headless (`agy -p`), over ACP, and as one turn per request behind the hub. Do not read, copy or reuse agy's OAuth tokens outside agy, and do not share or pool the plan across people.
 
-- using agy as a raw model proxy for another agent loop, such as stripping its tools so it only answers chat requests;
-- reading, copying or reusing agy's OAuth tokens outside agy;
-- sharing, pooling or reselling the plan across people.
-
-So hand agy whole tasks, let it work with its own tools, and never route another agent's turns through it. A suspension for breaking the terms covers Antigravity only, not the Google account.
+Hand agy whole tasks and let it work with its own tools. Through the hub it answers as a model (tools denied); for work that should edit files or run commands, use the subagent forms below instead.
 
 ## Run a task
 
