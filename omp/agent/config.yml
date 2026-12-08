@@ -13,6 +13,15 @@ modelRoles:
   # Per-call model grant for pstack review panels (see ~/.omp/pstack/models.md).
   # Their Gemini lane runs the `agy` agent instead and needs no grant.
   pstack_deepseek: cliproxy/deepseek/deepseek-v4-pro:high
+# One picker entry per model family; the reasoning level comes from the thinking level, not from extra ids.
+# The hub already lists one id per family. Every modelRoles value and agent model must stay inside this scope.
+enabledModels:
+  - cliproxy/*
+  - cliproxy/deepseek/*
+  - zhipu-coding-plan/glm-5.3
+# OpenRouter's key (zsh/secrets.zsh) is for other tools; its 300+ pay-per-token models stay out of omp.
+disabledProviders:
+  - openrouter
 task:
   agentModelOverrides: {}
   disabledAgents: []

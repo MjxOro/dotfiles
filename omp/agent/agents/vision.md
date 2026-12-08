@@ -2,7 +2,7 @@
 name: vision
 description: Visual analysis specialist for websites, screenshots, PDFs, and recorded UI flows. Produces structured design briefs for builder agents.
 model:
-  - anthropic/claude-sonnet-5-5
+  - cliproxy/claude-sonnet-5-5
 thinkingLevel: low
 ---
 
