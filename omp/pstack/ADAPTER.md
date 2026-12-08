@@ -57,7 +57,7 @@ Workers launched this way are omp sessions, so they load pstack, `models.md` and
 | --- | --- |
 | The `pstack-models.mdc` rule, `~/.cursor/rules/pstack-models.mdc` | `~/.omp/pstack/models.md`. Read it before your first spawn. Its role lines and labels match the Cursor rule. If the file or a role's line is missing, map the skill's default slug with the next row. |
 | `claude-<family>-<version>-<effort>[-fast]`, such as `claude-opus-5-5-xhigh-fast` | `model: "cliproxy/claude-<family>-<version>:<effort>"`, such as `cliproxy/claude-opus-5-5:xhigh`. Drop `-fast`; OMP has no fast variant. |
-| `gemini-4-neon-<effort>`, any `gemini-*` slug | `model: "cliproxy/gemini-4-hydrogen:<effort>"`. The hub serves one `cliproxy/gemini-4-<family>` entry per model, running the host's agy; the effort becomes `agy --effort`. The `agy` agent (`agent: "agy"`, no `model`) is the alternative when the worker should use agy's own tools in its checkout: start its `task` with `agy model: <id>, effort: <effort>`, and keep the brief self-contained (agy cannot read `local://` or `agent://` URLs unless the relay copies them in). |
+| `gemini-4-neon-<effort>`, any `gemini-*` slug | `model: "cliproxy/agy/gemini-4-hydrogen:<effort>"`. The hub serves one `cliproxy/agy/gemini-4-<family>` entry per model, running the host's agy; the effort becomes `agy --effort`. The `agy` agent (`agent: "agy"`, no `model`) is the alternative when the worker should use agy's own tools in its checkout: start its `task` with `agy model: <id>, effort: <effort>`, and keep the brief self-contained (agy cannot read `local://` or `agent://` URLs unless the relay copies them in). |
 | A `grok-*` or `gpt-*` slug | The same role's value in `models.md`. With no line, omit `model` and say so. |
 | `auto` or `inherit-parent` | Omit `model`, and omit `agent` too, because `poteto-agent` pins Opus 5.5 xhigh. |
 | A role value `<model> <effort>` | `cliproxy/<model>:<effort>`. |
@@ -70,7 +70,7 @@ Workers launched this way are omp sessions, so they load pstack, `models.md` and
 Follow the **setup-pstack** skill with these changes:
 
 - Detect. The detected models are the ones `omp models cliproxy` lists that the task tool description also lists as approved. A hub model without approval needs a `modelRoles` grant in `~/.omp/agent/config.yml` first; offer to add one. Write each value as `cliproxy/<id>:<effort>`, so the effort is the last token after `:`.
-- Defaults. Map each default slug with the Models table: `claude-opus-5-5-xhigh-fast` is `cliproxy/claude-opus-5-5:xhigh`, `claude-opus-5-5-high-fast` is `cliproxy/claude-opus-5-5:high`, `claude-fable-5-2-high` is `cliproxy/claude-fable-5-2:high`, and `gemini-4-neon-xhigh` is `cliproxy/gemini-4-hydrogen:xhigh`.
+- Defaults. Map each default slug with the Models table: `claude-opus-5-5-xhigh-fast` is `cliproxy/claude-opus-5-5:xhigh`, `claude-opus-5-5-high-fast` is `cliproxy/claude-opus-5-5:high`, `claude-fable-5-2-high` is `cliproxy/claude-fable-5-2:high`, and `gemini-4-neon-xhigh` is `cliproxy/agy/gemini-4-hydrogen:xhigh`.
 - Write. Write `~/.omp/pstack/models.md` with no frontmatter: the comment lines, the `# defaults: 3` line, the `# budget` line, and one line per role from step 5. Overwrite the whole file. It is tracked in the dotfiles repository, so say that the change shows in `git diff`.
 
 ## Paths

@@ -8,12 +8,17 @@ providers:
     auth: apiKey
     discovery:
       type: openai-models-list
-    # Gemini through agy on the hub: send the thinking level as an effort name (the hub passes
-    # it to `agy --effort`) instead of a token budget, which the hub would round up a level.
+    # Google AI plan via agy on the hub (cliproxy-antigravity): send the thinking level as an
+    # effort name, which becomes `agy --effort`, instead of a token budget the hub would round
+    # up a level. Efforts are the ones agy offers per model.
     modelOverrides:
-      gemini-4-hydrogen:
+      agy/gemini-4-hydrogen:
         thinking: { mode: anthropic-adaptive, efforts: [low, medium, high, xhigh] }
-      gemini-4-neon:
+      agy/gemini-4-neon:
         thinking: { mode: anthropic-adaptive, efforts: [low, medium, high, xhigh] }
-      gemini-4-carbon:
+      agy/gemini-4-carbon:
+        thinking: { mode: anthropic-adaptive, efforts: [low, medium, high] }
+      agy/claude-opus-5-5:
+        thinking: { mode: anthropic-adaptive, efforts: [low, medium, high] }
+      agy/claude-sonnet-5-5:
         thinking: { mode: anthropic-adaptive, efforts: [low, medium, high] }

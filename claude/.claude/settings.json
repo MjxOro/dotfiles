@@ -12,19 +12,19 @@
   "modelPicker": {
     "options": [
       {
-        "model": "gemini-4-hydrogen",
+        "model": "agy/gemini-4-hydrogen",
         "label": "Gemini 4 Hydrogen",
         "description": "Google AI plan via agy on the hub",
         "behavesAs": "claude-opus-5-5"
       },
       {
-        "model": "gemini-4-neon",
+        "model": "agy/gemini-4-neon",
         "label": "Gemini 4 Neon",
         "description": "Google AI plan via agy on the hub",
         "behavesAs": "claude-opus-5-5"
       },
       {
-        "model": "gemini-4-carbon",
+        "model": "agy/gemini-4-carbon",
         "label": "Gemini 4 Carbon",
         "description": "Google AI plan via agy on the hub (effort up to high)",
         "behavesAs": "claude-opus-5-5"

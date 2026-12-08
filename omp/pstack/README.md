@@ -32,7 +32,7 @@ The launcher does not use `herdr agent start`. Your panes run inside `herdr-hc-s
 
 ## Models
 
-`models.md` defaults: code, prose and judgment on Opus 5.5 xhigh. Swarm workers on Opus 5.5 high. Review and arena panels mix Opus 5.5, Gemini 4 Hydrogen and DeepSeek V4 Pro, because pstack relies on different vendors to catch different bugs. Gemini is a normal hub model (`cliproxy/gemini-4-hydrogen`, one entry per family, reasoning level from the effort suffix) backed by the host's agy; for work that should use agy's own tools there is the `agy` agent. Upstream's panel also has Fable 5.2, which the hub's Claude subscriptions cannot run without usage credits; add it back to `models.md` once they can. Change roles with `/skill:setup-pstack`.
+`models.md` defaults: code, prose and judgment on Opus 5.5 xhigh. Swarm workers on Opus 5.5 high. Review and arena panels mix Opus 5.5, Gemini 4 Hydrogen and DeepSeek V4 Pro, because pstack relies on different vendors to catch different bugs. Gemini is a normal hub model (`cliproxy/agy/gemini-4-hydrogen`, one entry per family, reasoning level from the effort suffix) backed by the host's agy; for work that should use agy's own tools there is the `agy` agent. Upstream's panel also has Fable 5.2, which the hub's Claude subscriptions cannot run without usage credits; add it back to `models.md` once they can. Change roles with `/skill:setup-pstack`.
 
 ## Not ported
 

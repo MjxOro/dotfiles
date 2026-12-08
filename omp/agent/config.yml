@@ -11,13 +11,14 @@ modelRoles:
   commit: cliproxy/claude-haiku-5-5:low
   default: cliproxy/claude-opus-5-5
   # Per-call model grants for pstack review panels (see ~/.omp/pstack/models.md).
-  pstack_gemini: cliproxy/gemini-4-hydrogen:xhigh
+  pstack_gemini: cliproxy/agy/gemini-4-hydrogen:xhigh
   pstack_deepseek: cliproxy/deepseek/deepseek-v4-pro:high
 # One picker entry per model family; the reasoning level comes from the thinking level, not from extra ids.
 # The hub already lists one id per family. Every modelRoles value and agent model must stay inside this scope.
 enabledModels:
   - cliproxy/*
   - cliproxy/deepseek/*
+  - cliproxy/agy/*
   - zhipu-coding-plan/glm-5.3
 # OpenRouter's key (zsh/secrets.zsh) is for other tools; its 300+ pay-per-token models stay out of omp.
 disabledProviders:
