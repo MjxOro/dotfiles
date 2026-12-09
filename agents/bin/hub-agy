@@ -1,0 +1,555 @@
+#!/usr/bin/env bash
+# hub-agy: multi-turn conversations with the hub's agy (Google's Antigravity CLI) over /v1/agy,
+# authenticated with this machine's hub key. See agents/skills/agy/SKILL.md.
+set -euo pipefail
+
+BASE_URL=${CLIPROXY_BASE_URL:-https://cliproxy.risktozero.sh}
+while [[ $BASE_URL == */ ]]; do BASE_URL=${BASE_URL%/}; done
+KEY_FILE=$HOME/.config/cliproxy/api-key
+MAX_FILE_BYTES=10485760
+MAX_UPLOAD_BYTES=104857600
+
+HUB_KEY=""
+WORK=""
+CMD=""
+JSON=0 STREAM=0 SYNC=-1 CHECK=0
+MODEL="" EFFORT="" MODE="" TITLE="" CWD=""
+ARGS=()
+TURN=""
+SESSION_ID=""
+PACK_DIR="" PACK_COUNT=0
+
+# shellcheck disable=SC2016
+JQ_DEFS='
+def pad($n): tostring | if length < $n then . + " " * ($n - length) else . end;
+def oneline($n): gsub("\\s+"; " ") | if length > $n then .[:$n] + "…" else . end;
+def pct: (. // 0 | round | tostring) + "%";
+def dur: if . >= 86400 then "\(. / 86400 | floor)d\(. % 86400 / 3600 | floor)h"
+  elif . >= 3600 then "\(. / 3600 | floor)h\(. % 3600 / 60 | floor)m"
+  else "\(. / 60 | floor)m" end;
+def model_line($dm): "\(if .id == $dm then "*" else " " end) \(.id | pad(22)) \(.efforts // [] | join(",") | pad(24)) \(.name // "")";
+def session_line: "\(.id | pad(13)) \(.status | pad(8)) \("\(.model) (\(.effort))" | pad(28)) \("\(.turns_count // 0)t" | pad(4)) cache \(.cache_hit_percent | pct | pad(5)) \(.workspace_kind):\(.cwd)\(if (.title // "") != "" then "  \(.title)" else "" end)";
+def bucket: if .disabled then "disabled" else
+  (if .remaining_fraction != null then "\(.remaining_fraction * 100 | round)% left"
+   elif .remaining_amount != null then "\(.remaining_amount) left" else "?" end)
+  + (if (.reset_in_seconds // 0) > 0 then " · resets in \(.reset_in_seconds | dur)" else "" end) end;
+def footer: "[session \(.session.id) · \(.turn.model) (\(.turn.effort)) · cache \(.turn.cache_hit_percent | pct) · \(.turn.changed_files // [] | length) changed]";
+def turn_error: if .turn and .turn.status != "SUCCESS" then
+  "agy \(.turn.status): \(.turn.error // "no error message")"
+  + (if .turn.denied_actions then " (denied actions: \(.turn.denied_actions | tojson))" else "" end)
+  else empty end;
+'
+
+usage() {
+	cat <<'EOF'
+hub-agy: talk to the hub's agy (Google Antigravity CLI) from any machine with a hub key.
+
+Usage:
+  hub-agy status [--json]                 hub agy state, host, models, quota, sessions
+  hub-agy models [--json]                 models and efforts the hub's agy offers
+  hub-agy sessions [--json]               sessions on the hub, newest first
+  hub-agy start [options] [PROMPT | -]    open a session, optionally running turn 1
+  hub-agy say <session> [options] <PROMPT | ->
+                                          send a follow-up turn
+  hub-agy inspect <session> [--json]      session details and turns
+  hub-agy sync <session> [dir]            upload the repo (or dir) snapshot to a managed session
+  hub-agy diff <session>                  agy's changes as a unified diff
+  hub-agy pull <session> [--check]        apply agy's changes here with git apply
+  hub-agy cancel <session>                stop the running turn
+  hub-agy close <session>                 delete the session (and its managed workspace)
+  hub-agy chat [options] [<session>]      interactive back-and-forth (/diff /pull /status /exit)
+
+Options:
+  --model M        base model id (default: the hub's, gemini-4-hydrogen)
+  --effort E       low | medium | high | xhigh | max (clamped to the model)
+  --mode M         auto | accept-edits | plan
+  --title T        session title (start, chat)
+  --cwd DIR        work in DIR on the hub host (start, chat)
+  --sync           upload this repo to a managed workspace even on the hub host
+  --no-sync        do not upload; agy starts in an empty managed workspace
+  --stream         print agy's answer as it arrives
+  --json           print the hub's JSON instead of text
+  --check          pull: only check that the patch applies
+
+Where agy works (start, chat): --cwd if given; else $PWD when this machine is the hub host;
+else a managed workspace on the hub, seeded with this git repo (tracked and untracked
+non-ignored files up to 10 MB each) unless --no-sync. Pull the result back with `hub-agy pull`.
+
+Auth: CLIPROXY_API_KEY or ~/.config/cliproxy/api-key. Hub: CLIPROXY_BASE_URL
+(default https://cliproxy.risktozero.sh). Needs curl and jq.
+EOF
+}
+
+die() {
+	printf 'hub-agy: %s\n' "$*" >&2
+	exit 1
+}
+
+note() { printf '%s\n' "$*" >&2; }
+
+load_key() {
+	HUB_KEY=${CLIPROXY_API_KEY:-}
+	if [[ -z $HUB_KEY && -r $KEY_FILE ]]; then
+		HUB_KEY=$(tr -d '[:space:]' <"$KEY_FILE")
+	fi
+	[[ -n $HUB_KEY ]] || die "no hub key: set CLIPROXY_API_KEY or save this machine's key in $KEY_FILE (./install.sh asks for it)"
+}
+
+auth_header() { printf 'Authorization: Bearer %s\n' "$HUB_KEY"; }
+
+# api METHOD PATH [curl args...]: prints the response body; dies with the hub's error on a non-2xx status.
+api() {
+	local method=$1 path=$2 out code msg
+	shift 2
+	out=$(curl -sS -X "$method" -H @<(auth_header) -w '\n%{http_code}' "$@" "$BASE_URL$path") || die "cannot reach $BASE_URL"
+	code=${out##*$'\n'}
+	out=${out%$'\n'*}
+	if [[ $code != 2?? ]]; then
+		msg=$(jq -r '.error // .message // empty' <<<"$out" 2>/dev/null) || msg=""
+		[[ -n $msg ]] || msg=${out:0:500}
+		die "$method $path: HTTP $code${msg:+: $msg}"
+	fi
+	printf '%s' "$out"
+}
+
+post_json() { printf '%s' "$2" | api POST "$1" -H 'Content-Type: application/json' --data-binary @-; }
+
+# request_body CWD PROMPT TITLE: the JSON body for a session or turn request, empty fields dropped.
+request_body() {
+	local stream=false
+	if ((STREAM)) && [[ -n $2 ]]; then stream=true; fi
+	printf '%s' "$2" | jq -cRs --arg cwd "$1" --arg title "$3" --arg model "$MODEL" --arg effort "$EFFORT" \
+		--arg mode "$MODE" --argjson stream "$stream" \
+		'{prompt: ., title: $title, model: $model, effort: $effort, mode: $mode, cwd: $cwd, stream: $stream}
+		| with_entries(select(.value != "" and .value != false))'
+}
+
+# stream_post PATH BODY: posts a streaming turn, prints agy's text as it arrives (raw NDJSON with
+# --json) and leaves the final turn_complete event in TURN.
+stream_post() {
+	local raw=$WORK/stream.ndjson err
+	{
+		printf '%s' "$2" | curl -sS -N -X POST -H @<(auth_header) -H 'Content-Type: application/json' \
+			--data-binary @- "$BASE_URL$1" | tee "$raw" |
+			if ((JSON)); then
+				cat
+			else
+				jq -R --unbuffered -j 'fromjson? | select(.event == "step_update" and .step_update.step_type == "agent_response")
+					| .step_update.text_delta // empty'
+			fi
+	} || true
+	TURN=$(jq -cR 'fromjson? | select(.event == "turn_complete")' "$raw" | tail -n 1)
+	if [[ -z $TURN ]]; then
+		err=$(jq -rR 'fromjson? | .error // empty | tostring' "$raw" | tail -n 1)
+		[[ -n $err ]] || err=$(head -c 300 "$raw")
+		die "turn did not complete${err:+: $err}"
+	fi
+}
+
+# show_turn RESPONSE [STREAMED]: prints agy's answer and the footer; fails when the turn failed.
+show_turn() {
+	local err
+	if ((JSON)); then
+		[[ ${2:-0} == 1 ]] || printf '%s\n' "$1"
+	elif [[ ${2:-0} == 1 ]]; then
+		jq -r "$JQ_DEFS"'"", footer' <<<"$1"
+	else
+		jq -r "$JQ_DEFS"'(.turn.response // "" | sub("\\s+$"; "")), "", footer' <<<"$1"
+	fi
+	err=$(jq -r "$JQ_DEFS"'turn_error' <<<"$1")
+	[[ -z $err ]] || {
+		note "hub-agy: $err"
+		return 1
+	}
+}
+
+# send PATH BODY: a turn request (session create with a prompt, or a follow-up), shown as it completes.
+send() {
+	local resp
+	if ((STREAM)); then
+		stream_post "$1" "$2"
+		SESSION_ID=$(jq -r '.session.id' <<<"$TURN")
+		show_turn "$TURN" 1
+	else
+		resp=$(post_json "$1" "$2")
+		SESSION_ID=$(jq -r '.session.id' <<<"$resp")
+		show_turn "$resp"
+	fi
+}
+
+run_turn() { send "/v1/agy/sessions/$1/turns" "$(request_body "" "$2" "")"; }
+
+valid_id() { [[ $1 =~ ^[A-Za-z0-9_-]+$ ]] || die "invalid session id: $1"; }
+
+short_host() { printf '%s' "${1%%.*}" | tr '[:upper:]' '[:lower:]'; }
+
+same_host() {
+	local hub local_host
+	hub=$(short_host "$1")
+	local_host=$(short_host "$(hostname 2>/dev/null || uname -n)")
+	[[ -n $hub && $hub == "$local_host" ]]
+}
+
+hub_info() {
+	local info problem
+	info=$(api GET /v1/agy)
+	problem=$(jq -r 'if .available | not then "agy is not installed on the hub host"
+		elif .signed_in | not then "agy on the hub host is not signed in"
+		else empty end + (if (.detail // "") != "" then " (\(.detail))" else "" end)' <<<"$info")
+	[[ -z $problem ]] || die "$problem"
+	printf '%s' "$info"
+}
+
+# pack_workspace DIR OUT: tars DIR's git repo (tracked + untracked non-ignored files) or, outside
+# git, the whole of DIR, skipping .git and files over 10 MB. Sets PACK_DIR and PACK_COUNT.
+pack_workspace() {
+	local dir=$1 out=$2 list=$WORK/files git=0 big f root
+	[[ -d $dir ]] || die "not a directory: $dir"
+	if root=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null); then
+		dir=$root
+		git=1
+	else
+		dir=$(cd "$dir" && pwd)
+	fi
+	big=$'\n'$(cd "$dir" && find . -path ./.git -prune -o -type f -size +"$MAX_FILE_BYTES"c -print | sed 's|^\./||')$'\n'
+	PACK_COUNT=0
+	while IFS= read -r -d '' f; do
+		f=${f#./}
+		case /$f/ in */.git/*) continue ;; esac
+		[[ -L $dir/$f || -f $dir/$f ]] || continue
+		if [[ $big == *$'\n'"$f"$'\n'* ]]; then
+			note "skipping $f (over 10 MB)"
+			continue
+		fi
+		printf '%s\0' "$f"
+		PACK_COUNT=$((PACK_COUNT + 1))
+	done < <(if ((git)); then
+		git -C "$dir" ls-files -co --exclude-standard -z
+	else
+		cd "$dir" && find . -path ./.git -prune -o \( -type f -o -type l \) -print0
+	fi) >"$list"
+	((PACK_COUNT > 0)) || die "nothing to sync in $dir"
+	COPYFILE_DISABLE=1 tar -czf "$out" -C "$dir" --null -T "$list"
+	(($(wc -c <"$out") <= MAX_UPLOAD_BYTES)) || die "workspace archive is over 100 MB"
+	PACK_DIR=$dir
+}
+
+upload_workspace() {
+	local archive=$WORK/workspace.tar.gz resp
+	pack_workspace "$2" "$archive"
+	resp=$(api PUT "/v1/agy/sessions/$1/workspace" -H 'Content-Type: application/gzip' -T "$archive")
+	note "$(jq -r --arg dir "$PACK_DIR" '"synced \(.files_count) files from \($dir) to session \(.session_id) (commit \(.commit))"' <<<"$resp")"
+}
+
+# open_session PROMPT: creates a session where the options say, seeds it, and runs turn 1 when
+# PROMPT is set. Sets SESSION_ID.
+open_session() {
+	local prompt=$1 info sync_dir="" cwd="" root resp
+	[[ -z $CWD || $SYNC != 1 ]] || die "--cwd and --sync exclude each other"
+	info=$(hub_info)
+	if [[ -n $CWD ]]; then
+		cwd=$CWD
+	elif same_host "$(jq -r '.host // ""' <<<"$info")" && ((SYNC != 1)); then
+		cwd=$PWD
+	elif root=$(git rev-parse --show-toplevel 2>/dev/null) && ((SYNC != 0)); then
+		sync_dir=$root
+	elif ((SYNC == 1)); then
+		sync_dir=$PWD
+	fi
+	if [[ -z $sync_dir && -n $prompt ]]; then
+		send /v1/agy/sessions "$(request_body "$cwd" "$prompt" "$TITLE")"
+		return
+	fi
+	resp=$(post_json /v1/agy/sessions "$(request_body "$cwd" "" "$TITLE")")
+	SESSION_ID=$(jq -r '.session.id' <<<"$resp")
+	[[ -z $sync_dir ]] || upload_workspace "$SESSION_ID" "$sync_dir"
+	if [[ -n $prompt ]]; then
+		run_turn "$SESSION_ID" "$prompt"
+	elif ((JSON)); then
+		printf '%s\n' "$resp"
+	else
+		jq -r '.session | "session \(.id) · \(.model) (\(.effort)) · \(.workspace_kind) \(.cwd)"' <<<"$resp"
+	fi
+}
+
+# parse_opts "ALLOWED" ARGS...: sets the option globals and ARGS (positionals).
+parse_opts() {
+	local allowed=" $1 " opt val
+	shift
+	ARGS=()
+	while (($#)); do
+		case $1 in
+		--)
+			shift
+			while (($#)); do
+				ARGS+=("$1")
+				shift
+			done
+			break
+			;;
+		-h | --help)
+			usage
+			exit 0
+			;;
+		--*)
+			opt=${1%%=*}
+			[[ $allowed == *" ${opt#--} "* ]] || die "$CMD: unknown option $opt (see hub-agy --help)"
+			case $opt in
+			--json) JSON=1 ;;
+			--stream) STREAM=1 ;;
+			--sync) SYNC=1 ;;
+			--no-sync) SYNC=0 ;;
+			--check) CHECK=1 ;;
+			*)
+				if [[ $1 == *=* ]]; then
+					val=${1#*=}
+				else
+					(($# >= 2)) || die "$opt needs a value"
+					val=$2
+					shift
+				fi
+				case $opt in
+				--model) MODEL=$val ;;
+				--effort) EFFORT=$val ;;
+				--mode) MODE=$val ;;
+				--title) TITLE=$val ;;
+				--cwd) CWD=$val ;;
+				esac
+				;;
+			esac
+			;;
+		-?*) die "$CMD: unknown option $1 (see hub-agy --help)" ;;
+		*) ARGS+=("$1") ;;
+		esac
+		shift
+	done
+	case $MODE in "" | auto | accept-edits | plan) ;; *) die "--mode must be auto, accept-edits or plan" ;; esac
+}
+
+nargs() { if [[ -n ${ARGS+x} ]]; then echo "${#ARGS[@]}"; else echo 0; fi; }
+
+# prompt_from FIRST: joins ARGS[FIRST..] with spaces; a lone "-" reads stdin.
+prompt_from() {
+	local i=$1 out=""
+	if (($(nargs) == i + 1)) && [[ ${ARGS[i]} == - ]]; then
+		cat
+		return
+	fi
+	while ((i < $(nargs))); do
+		out+="${out:+ }${ARGS[i]}"
+		i=$((i + 1))
+	done
+	printf '%s' "$out"
+}
+
+session_arg() {
+	(($(nargs) >= 1)) || die "$CMD: session id required"
+	valid_id "${ARGS[0]}"
+	printf '%s' "${ARGS[0]}"
+}
+
+cmd_status() {
+	local info
+	info=$(api GET /v1/agy)
+	if ((JSON)); then
+		printf '%s\n' "$info"
+		return
+	fi
+	jq -r "$JQ_DEFS"'
+		"hub agy on \(.host // "?"): \(if .available | not then "agy not installed"
+			elif .signed_in | not then "not signed in" else "ready" end)\(if (.detail // "") != "" then " (\(.detail))" else "" end)",
+		"default: \(.default_model // "?") (\(.default_effort // "?"))",
+		"", "models:", (.default_model as $dm | .models // [] | .[] | model_line($dm)),
+		"", "quota: \(.quota.plan_tier // "?")\(if (.quota.email // "") != "" then " · \(.quota.email)" else "" end)\(if (.quota.error // "") != "" then " · error: \(.quota.error)" else "" end)",
+		(.quota.buckets // {} | to_entries[] | "  \(.key | pad(28)) \(.value | bucket)"),
+		"", "sessions: \(.sessions // [] | length)",
+		(.sessions // [] | .[] | "  " + session_line)' <<<"$info"
+}
+
+cmd_models() {
+	local resp
+	resp=$(api GET /v1/agy/models)
+	if ((JSON)); then
+		printf '%s\n' "$resp"
+	else
+		jq -r "$JQ_DEFS"'.default_model as $dm | .models // [] | .[] | model_line($dm)' <<<"$resp"
+	fi
+}
+
+cmd_sessions() {
+	local resp
+	resp=$(api GET /v1/agy/sessions)
+	if ((JSON)); then
+		printf '%s\n' "$resp"
+	else
+		jq -r "$JQ_DEFS"'if (.sessions // []) == [] then "no sessions" else .sessions[] | session_line end' <<<"$resp"
+	fi
+}
+
+cmd_inspect() {
+	local resp
+	resp=$(api GET "/v1/agy/sessions/$1")
+	if ((JSON)); then
+		printf '%s\n' "$resp"
+		return
+	fi
+	jq -r "$JQ_DEFS"'.session |
+		"session \(.id) · \(.status)\(if (.title // "") != "" then " · \(.title)" else "" end)",
+		"  \(.model) (\(.effort))\(if (.mode // "") != "" then " · mode \(.mode)" else "" end) · \(.workspace_kind) \(.cwd)",
+		"  conversation \(if (.conversation_id // "") == "" then "-" else .conversation_id end) · \(.turns_count // 0) turns · tokens in \(.usage.input_tokens // 0) out \(.usage.output_tokens // 0) · cache \(.cache_hit_percent | pct)",
+		(.turns // [] | .[] |
+			"",
+			"#\(.index) \(.status) · \(.model) (\(.effort)) · \(.duration_seconds // 0 | round)s · cache \(.cache_hit_percent | pct)\(if (.changed_files // []) != [] then " · changed: \(.changed_files | join(", "))" else "" end)",
+			"  > \(.prompt // "" | oneline(160))",
+			"  < \(.response // "" | oneline(240))",
+			(if (.error // "") != "" then "  ! \(.error)" else empty end))' <<<"$resp"
+}
+
+cmd_diff() { api GET "/v1/agy/sessions/$1/diff?format=patch"; }
+
+cmd_pull() {
+	local id=$1 patch root session cwd
+	root=$(git rev-parse --show-toplevel 2>/dev/null) || die "pull: not inside a git repository"
+	session=$(api GET "/v1/agy/sessions/$id")
+	if [[ $(jq -r '.session.workspace_kind' <<<"$session") == host ]]; then
+		cwd=$(jq -r '.session.cwd' <<<"$session")
+		if [[ -d $cwd && $(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null) == "$root" ]] &&
+			same_host "$(api GET /v1/agy | jq -r '.host // ""')"; then
+			note "session $id works in $cwd on this machine: its changes are already here"
+			return
+		fi
+	fi
+	patch=$(cmd_diff "$id")
+	if [[ -z $patch ]]; then
+		note "session $id has no changes"
+		return
+	fi
+	if ((CHECK)); then
+		printf '%s\n' "$patch" | git -C "$root" apply --check
+		note "session $id's patch applies cleanly to $root"
+	else
+		printf '%s\n' "$patch" | git -C "$root" apply
+		printf '%s\n' "$patch" | git -C "$root" apply --stat
+		note "applied session $id's changes to $root"
+	fi
+}
+
+cmd_cancel() {
+	api POST "/v1/agy/sessions/$1/cancel" | jq -r '"session \(.session_id): \(if .cancelled then "turn cancelled" else "no turn running" end)"'
+}
+
+cmd_close() {
+	api DELETE "/v1/agy/sessions/$1" | jq -r '"closed session \(.session_id)"'
+}
+
+cmd_chat() {
+	local line status
+	if (($(nargs) >= 1)); then
+		SESSION_ID=$(session_arg)
+		api GET "/v1/agy/sessions/$SESSION_ID" |
+			jq -r '.session | "session \(.id) · \(.model) (\(.effort)) · \(.workspace_kind) \(.cwd) · \(.turns_count // 0) turns"'
+	else
+		open_session ""
+	fi
+	JSON=0
+	STREAM=1
+	note "chatting with hub agy in session $SESSION_ID · /diff /pull /status /exit"
+	trap ':' INT
+	while :; do
+		line=""
+		if IFS= read -r -e -p 'agy> ' line; then
+			:
+		else
+			status=$?
+			if ((status > 128)); then
+				echo >&2
+				continue
+			fi
+			break
+		fi
+		case $line in
+		"") ;;
+		/exit | /quit) break ;;
+		/diff) (cmd_diff "$SESSION_ID") || true ;;
+		/pull) (cmd_pull "$SESSION_ID") || true ;;
+		/status) (cmd_inspect "$SESSION_ID") || true ;;
+		/help) note "/diff  show agy's changes · /pull  apply them here · /status  session details · /exit  leave (session kept)" ;;
+		/*) note "unknown command $line (/help)" ;;
+		*)
+			(
+				trap 'api POST "/v1/agy/sessions/$SESSION_ID/cancel" >/dev/null; note "[turn cancelled]"; exit 130' INT
+				run_turn "$SESSION_ID" "$line"
+			) || true
+			;;
+		esac
+	done
+	trap - INT
+	note "session $SESSION_ID kept: \`hub-agy chat $SESSION_ID\` resumes it, \`hub-agy close $SESSION_ID\` deletes it"
+}
+
+main() {
+	CMD=${1:-}
+	case $CMD in
+	"" | -h | --help | help)
+		usage
+		[[ -n $CMD ]] || exit 2
+		exit 0
+		;;
+	esac
+	shift
+	command -v curl >/dev/null || die "curl is required"
+	command -v jq >/dev/null || die "jq is required"
+	load_key
+	WORK=$(mktemp -d "${TMPDIR:-/tmp}/hub-agy.XXXXXX")
+	trap 'rm -rf "$WORK"' EXIT
+
+	local prompt
+	case $CMD in
+	status | models | sessions)
+		parse_opts "json" "$@"
+		(($(nargs) == 0)) || die "$CMD takes no arguments"
+		"cmd_$CMD"
+		;;
+	start)
+		parse_opts "model effort mode title cwd sync no-sync stream json" "$@"
+		prompt=$(prompt_from 0)
+		open_session "$prompt"
+		;;
+	say)
+		parse_opts "model effort mode stream json" "$@"
+		SESSION_ID=$(session_arg)
+		prompt=$(prompt_from 1)
+		[[ -n $prompt ]] || die "say: prompt required"
+		run_turn "$SESSION_ID" "$prompt"
+		;;
+	inspect)
+		parse_opts "json" "$@"
+		cmd_inspect "$(session_arg)"
+		;;
+	sync)
+		parse_opts "" "$@"
+		SESSION_ID=$(session_arg)
+		(($(nargs) <= 2)) || die "sync takes a session id and an optional directory"
+		if (($(nargs) == 2)); then
+			upload_workspace "$SESSION_ID" "${ARGS[1]}"
+		else
+			upload_workspace "$SESSION_ID" "$PWD"
+		fi
+		;;
+	diff | cancel | close)
+		parse_opts "" "$@"
+		"cmd_$CMD" "$(session_arg)"
+		;;
+	pull)
+		parse_opts "check" "$@"
+		cmd_pull "$(session_arg)"
+		;;
+	chat)
+		parse_opts "model effort mode title cwd sync no-sync" "$@"
+		cmd_chat
+		;;
+	*) die "unknown command $CMD (see hub-agy --help)" ;;
+	esac
+}
+
+main "$@"
