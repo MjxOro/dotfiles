@@ -101,7 +101,11 @@ var packageRules = map[string]packageRule{
 	"agents": {
 		// ~/.config/agents: Kimi's generic skills path. ~/.agents: skills-sh CLI global store.
 		links: func(dir string, _ Platform) []LinkSpec {
-			return []LinkSpec{{"agents", dir, homePath(".config", "agents")}, {"agents-home", dir, homePath(".agents")}}
+			return []LinkSpec{
+				{"agents", dir, homePath(".config", "agents")},
+				{"agents-home", dir, homePath(".agents")},
+				{"hub-agy", filepath.Join(dir, "bin", "hub-agy"), homePath(".local", "bin", "hub-agy")},
+			}
 		},
 		afterLink:   func(h hookContext) error { return h.job.Run(filepath.Join(h.dir, "sync-skills.sh")) },
 		afterUnlink: func(h hookContext) error { return h.job.Run(filepath.Join(h.dir, "sync-skills.sh"), "--unlink") },

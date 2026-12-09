@@ -1,37 +1,59 @@
 ---
 name: agy
-description: "Delegate a task to Google's Antigravity CLI (agy) as a subagent: Gemini 4 (Hydrogen, Neon, Carbon) and the Claude models of the user's Google AI plan, run by agy's own harness and tools in the current repo. Use for a second-vendor review or opinion, an independent implementation, or when the user asks for Gemini, agy or Antigravity."
+description: "Talk to Google's Antigravity CLI (agy) as a terminal agent through the CLIProxyAPI hub (/v1/agy) or locally: Gemini 4 (Hydrogen, Neon, Carbon) and the Claude models of the user's Google AI plan, run by agy's own harness and tools with native persistent conversations and warm prompt caching. Use for a second-vendor review or opinion, an independent implementation, back-and-forth collaboration with Gemini, or when the user asks for Gemini, agy or Antigravity."
 ---
 
-# agy as a subagent
+# agy as a terminal agent (hub-first, auth once)
 
-`agy` is Google's Antigravity CLI. Each machine runs its own copy (`~/.local/bin/agy`), signed in with the user's Google account. The hub also serves the account's models as `agy/<model>` (see the **cliproxy-hub** skill); this skill is for handing agy a whole task here, with its own tools.
+`agy` is Google's Antigravity CLI. Instead of signing into Google on every device or routing `agy` as a raw model proxy (which fights host history management and breaks prompt caching), `agy` runs unmodified on the hub host behind `/v1/agy/*` (authenticated with this machine's existing `CLIPROXY_API_KEY`). Any harness on any device discovers it, opens a persistent session, talks back and forth, and pulls edits back as a git patch.
 
 ## Terms
 
-The setup runs the unmodified `agy` everywhere: as a subagent or tool from another harness, headless (`agy -p`), over ACP, and behind the hub. Do not read, copy or reuse agy's OAuth tokens outside agy, and do not share or pool the plan across people.
+Unmodified `agy` runs with its own tools and native `--conversation <id>` persistence, invoked as a tool or subagent from another harness (explicitly permitted by Google Antigravity Terms §6). Never copy or reuse `agy`'s OAuth tokens outside `agy`, and never share the plan across people.
 
-Hand agy whole tasks and let it work with its own tools in the repository.
+## Discovery & back-and-forth workflow
 
-## Run a task
+### In OMP
+Use the `agy` tool (`omp/agent/extensions/agy.ts`). It discovers `/v1/agy` on the hub automatically (falling back to local `agy` if the hub is unreachable; override with `AGY_MODE=hub|local`):
 
-In OMP, call the `agy` tool (`omp/agent/extensions/agy.ts`) instead of the command below: it takes `task`, optional `model` and `effort`, follows the session's thinking level when no effort is given, clamps it to what the model offers, and resumes with `conversation`. Elsewhere, run agy from the repository the task is about; agy works on the current directory.
+- Discover hub status, models, quota, and open sessions: `agy(action="status")` or `agy(action="sessions")`
+- Start a task: `agy(task="Review auth.go for race conditions", model="gemini-4-hydrogen", effort="high")`
+  - On the hub host, `agy` works directly in the current directory (`workspace_kind: "host"`).
+  - On any other machine, `agy` creates a managed workspace on the hub and uploads the current git repo snapshot automatically (`sync: false` for an empty workspace).
+  - The footer prints `[hub agy · session <id> · <model> (<effort>) · cache <N>%]`.
+- Continue back and forth (same `agy` conversation, warm cache): `agy(session="<id>", task="Now patch the race in TokenStore and add a test.")`
+- Inspect or apply `agy`'s edits from a remote machine: `agy(action="diff", session="<id>")`, `agy(action="pull", session="<id>")`, `agy(action="close", session="<id>")`.
+
+### In Claude Code, Codex, OmO, Kimi, Hermes, or a terminal
+Use `hub-agy` (linked at `~/.local/bin/hub-agy` by `./install.sh`, reads `CLIPROXY_API_KEY` or `~/.config/cliproxy/api-key`):
+
+```bash
+hub-agy status                                          # discover hub agy, models, quota, sessions
+hub-agy start --model gemini-4-neon --effort high "Audit src/auth.ts"
+hub-agy say <session_id> "Fix issue #2 and run the tests"
+hub-agy diff <session_id>                               # inspect unified diff
+hub-agy pull <session_id>                               # git apply into local repo
+hub-agy close <session_id>                              # delete session & managed workspace
+hub-agy chat [--model gemini-4-hydrogen] [<session_id>] # interactive REPL (/diff /pull /status /exit)
+```
+
+- Pass `-` as the prompt to read a longer brief from stdin (`hub-agy start - < brief.md`).
+- Pass `--stream` to stream `agy`'s answer live, or `--json` for machine-readable output.
+- `agy` cannot read `local://`, `agent://`, or `skill://` URLs: paste any needed context into the prompt or workspace files.
+
+### Local `agy` fallback
+When offline or running `agy` locally without the hub:
 
 ```bash
 agy --model gemini-4-hydrogen --effort high --dangerously-skip-permissions --output-format json \
   -p "Read .agy-brief.md in this repository and follow it."
 ```
 
-- Model: a base id from `agy models`, without the effort suffix. `agy models` lists one line per effort (`gemini-4-hydrogen-high`); pass the base id and choose the effort with `--effort`.
-- Effort: `low`, `medium`, `high`, `xhigh` (some models also take `max`). agy rejects an effort the model does not offer and names the ones it does.
-- Brief: write anything longer than a few lines to a file in the repository (for example `.agy-brief.md`, deleted afterwards) and point the prompt at it. Put flags before `-p`: `-p` takes the next argument as the prompt. agy cannot read `local://`, `agent://` or `skill://` URLs; copy what it needs into the brief.
-- Permissions: headless mode cannot prompt, so without `--dangerously-skip-permissions` every command is denied and agy returns an empty answer with `denied_actions`. For a review that must not change files, say so in the brief and check `git status` afterwards.
-- Output: one JSON object. `response` is agy's answer; `status` is `SUCCESS` or `ERROR` with `error`; `conversation_id` resumes the same conversation with `--conversation <id>`.
-- A turn takes as long as the task does; give the command a long timeout or run it in the background.
+Resume locally with `--conversation <conversation_id>` from the JSON output.
 
 ## Models
 
-`agy models` shows what the user's plan offers. As of December 2026:
+Run `hub-agy models` (or `agy models` locally) for the live list. Typical base IDs (pass base ID + `--effort`):
 
 | Base id | What it is | Efforts |
 | --- | --- | --- |
@@ -42,8 +64,6 @@ agy --model gemini-4-hydrogen --effort high --dangerously-skip-permissions --out
 
 ## Setup
 
-- Install: `curl -fsSL https://antigravity.google/cli/install.sh | bash` (the dotfiles installer does this without editing shell profiles).
-- Sign in once per machine: run `agy` in a terminal and pick Google sign-in. `agy models` fails until it is signed in.
-- Quota: `agy usage`. Every machine and every parallel run draws from the same plan quota.
-- Updates: `agy update`. The hub host updates its copy daily.
-- ACP clients (Zed, JetBrains, Android Studio, other ACP hosts) start `agy acp`; that is the same agent with an editor UI.
+- **Hub sign-in (once for all devices):** sign in on the hub dashboard (`https://cliproxy.risktozero.sh/hub.html`, Subscriptions → Google). `cliproxy-agent-login` runs `agy` on the hub host; no Google login is needed on laptops or workstations.
+- **Per-device auth:** `~/.config/cliproxy/api-key` (same key every harness already uses for the hub).
+- **Updates:** the hub host updates `agy` daily (`cliproxy-agent-update@agy.timer`).
