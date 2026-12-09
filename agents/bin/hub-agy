@@ -24,16 +24,17 @@ JQ_DEFS='
 def pad($n): tostring | if length < $n then . + " " * ($n - length) else . end;
 def oneline($n): gsub("\\s+"; " ") | if length > $n then .[:$n] + "…" else . end;
 def pct: (. // 0 | round | tostring) + "%";
+def usd: (. // 0) as $c | if ($c * 10000 | round) <= 0 then "$0.00" elif $c < 0.01 then "$" + (($c * 10000 | round) as $n | "\($n / 10000 | floor)." + ("\($n % 10000)" | ("0" * (4 - length)) + .)) else "$" + (($c * 100 | round) as $n | "\($n / 100 | floor)." + ("\($n % 100)" | ("0" * (2 - length)) + .)) end;
 def dur: if . >= 86400 then "\(. / 86400 | floor)d\(. % 86400 / 3600 | floor)h"
   elif . >= 3600 then "\(. / 3600 | floor)h\(. % 3600 / 60 | floor)m"
   else "\(. / 60 | floor)m" end;
 def model_line($dm): "\(if .id == $dm then "*" else " " end) \(.id | pad(22)) \(.efforts // [] | join(",") | pad(24)) \(.name // "")";
-def session_line: "\(.id | pad(13)) \(.status | pad(8)) \("\(.model) (\(.effort))" | pad(28)) \("\(.turns_count // 0)t" | pad(4)) cache \(.cache_hit_percent | pct | pad(5)) \(.workspace_kind):\(.cwd)\(if (.title // "") != "" then "  \(.title)" else "" end)";
+def session_line: "\(.id | pad(13)) \(.status | pad(8)) \("\(.model) (\(.effort))" | pad(28)) \("\(.turns_count // 0)t" | pad(4)) cache \(.cache_hit_percent | pct | pad(5)) \(.cost_usd | usd | pad(7)) \(.workspace_kind):\(.cwd)\(if (.title // "") != "" then "  \(.title)" else "" end)";
 def bucket: if .disabled then "disabled" else
   (if .remaining_fraction != null then "\(.remaining_fraction * 100 | round)% left"
    elif .remaining_amount != null then "\(.remaining_amount) left" else "?" end)
   + (if (.reset_in_seconds // 0) > 0 then " · resets in \(.reset_in_seconds | dur)" else "" end) end;
-def footer: "[session \(.session.id) · \(.turn.model) (\(.turn.effort)) · cache \(.turn.cache_hit_percent | pct) · \(.turn.changed_files // [] | length) changed]";
+def footer: "[session \(.session.id) · \(.turn.model) (\(.turn.effort)) · cache \(.turn.cache_hit_percent | pct) · \(if (.session.turns_count // 0) > 1 then "\(.turn.cost_usd | usd) (\(.session.cost_usd | usd) total)" else (.turn.cost_usd | usd) end) · \(.turn.changed_files // [] | length) changed]";
 def turn_error: if .turn and .turn.status != "SUCCESS" then
   "agy \(.turn.status): \(.turn.error // "no error message")"
   + (if .turn.denied_actions then " (denied actions: \(.turn.denied_actions | tojson))" else "" end)
@@ -396,10 +397,10 @@ cmd_inspect() {
 	jq -r "$JQ_DEFS"'.session |
 		"session \(.id) · \(.status)\(if (.title // "") != "" then " · \(.title)" else "" end)",
 		"  \(.model) (\(.effort))\(if (.mode // "") != "" then " · mode \(.mode)" else "" end) · \(.workspace_kind) \(.cwd)",
-		"  conversation \(if (.conversation_id // "") == "" then "-" else .conversation_id end) · \(.turns_count // 0) turns · tokens in \(.usage.input_tokens // 0) out \(.usage.output_tokens // 0) · cache \(.cache_hit_percent | pct)",
+		"  conversation \(if (.conversation_id // "") == "" then "-" else .conversation_id end) · \(.turns_count // 0) turns · tokens in \(.usage.input_tokens // 0) out \(.usage.output_tokens // 0) · cache \(.cache_hit_percent | pct) · \(.cost_usd | usd)",
 		(.turns // [] | .[] |
 			"",
-			"#\(.index) \(.status) · \(.model) (\(.effort)) · \(.duration_seconds // 0 | round)s · cache \(.cache_hit_percent | pct)\(if (.changed_files // []) != [] then " · changed: \(.changed_files | join(", "))" else "" end)",
+			"#\(.index) \(.status) · \(.model) (\(.effort)) · \(.duration_seconds // 0 | round)s · cache \(.cache_hit_percent | pct) · \(.cost_usd | usd)\(if (.changed_files // []) != [] then " · changed: \(.changed_files | join(", "))" else "" end)",
 			"  > \(.prompt // "" | oneline(160))",
 			"  < \(.response // "" | oneline(240))",
 			(if (.error // "") != "" then "  ! \(.error)" else empty end))' <<<"$resp"

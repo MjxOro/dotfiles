@@ -46,6 +46,7 @@ interface HubSessionSummary {
 	turns_count: number;
 	usage?: HubUsage;
 	cache_hit_percent?: number;
+	cost_usd?: number;
 	created_at?: string;
 	updated_at?: string;
 }
@@ -64,6 +65,7 @@ interface HubTurnRecord {
 	num_turns?: number;
 	usage?: HubUsage;
 	cache_hit_percent?: number;
+	cost_usd?: number;
 	changed_files?: string[];
 }
 
@@ -318,9 +320,16 @@ async function streamHubTurn(
 	return completed;
 }
 
+function formatUsd(cost: number | undefined): string {
+	const c = cost ?? 0;
+	if (!Number.isFinite(c) || c <= 0) return "$0.00";
+	if (c < 0.01) return `$${c.toFixed(4)}`;
+	return `$${c.toFixed(2)}`;
+}
+
 function formatSessionLine(s: HubSessionSummary): string {
 	const pct = Math.round(s.cache_hit_percent ?? 0);
-	return `  ${s.id}  ${s.status}  ${s.model} (${s.effort})  ${s.turns_count}t  cache ${pct}%  ${s.workspace_kind}:${s.cwd}${s.title ? `  ${s.title}` : ""}`;
+	return `  ${s.id}  ${s.status}  ${s.model} (${s.effort})  ${s.turns_count}t  cache ${pct}%  ${formatUsd(s.cost_usd)}  ${s.workspace_kind}:${s.cwd}${s.title ? `  ${s.title}` : ""}`;
 }
 
 function formatStatus(info: HubInfo): string {
@@ -486,8 +495,9 @@ export default function (pi: ExtensionAPI) {
 					throw new Error(`hub agy ${turn.status} [session ${session.id}]: ${turn.error ?? "no error message"}${denied}`);
 				}
 				const cachePct = Math.round(turn.cache_hit_percent ?? session.cache_hit_percent ?? 0);
+				const costStr = session.turns_count > 1 ? `${formatUsd(turn.cost_usd)} (${formatUsd(session.cost_usd)} total)` : formatUsd(turn.cost_usd);
 				const changed = turn.changed_files?.length ? ` · ${turn.changed_files.length} changed (${turn.changed_files.slice(0, 5).join(", ")}${turn.changed_files.length > 5 ? ", …" : ""})` : "";
-				const footer = `\n\n[hub agy · session ${session.id} · ${turn.model} (${turn.effort}) · cache ${cachePct}%${changed}]`;
+				const footer = `\n\n[hub agy · session ${session.id} · ${turn.model} (${turn.effort}) · cache ${cachePct}% · ${costStr}${changed}]`;
 				return {
 					content: [{ type: "text", text: (turn.response ?? "").trim() + footer }],
 					details: {
@@ -497,6 +507,8 @@ export default function (pi: ExtensionAPI) {
 						model: turn.model,
 						effort: turn.effort,
 						cacheHitPercent: turn.cache_hit_percent,
+						costUsd: turn.cost_usd,
+						sessionCostUsd: session.cost_usd,
 						changedFiles: turn.changed_files,
 					},
 				};
