@@ -14,41 +14,47 @@
       {
         "model": "agy/gemini-4-hydrogen",
         "label": "Gemini 4 Hydrogen",
-        "description": "Google AI plan via agy on the hub",
+        "description": "Google AI plan via persistent /v1/agy session on the hub",
         "behavesAs": "claude-opus-5-5"
       },
       {
         "model": "agy/gemini-4-neon",
         "label": "Gemini 4 Neon",
-        "description": "Google AI plan via agy on the hub",
+        "description": "Google AI plan via persistent /v1/agy session on the hub",
         "behavesAs": "claude-opus-5-5"
       },
       {
         "model": "agy/gemini-4-carbon",
         "label": "Gemini 4 Carbon",
-        "description": "Google AI plan via agy on the hub (effort up to high)",
+        "description": "Google AI plan via persistent /v1/agy session on the hub (effort up to high)",
         "behavesAs": "claude-opus-5-5"
+      },
+      {
+        "model": "agy/claude-opus-5-5",
+        "label": "Claude Opus 5.5 (agy)",
+        "description": "Google AI plan Claude via persistent /v1/agy session on the hub",
+        "behavesAs": "claude-opus-5-5"
+      },
+      {
+        "model": "agy/claude-sonnet-5-5",
+        "label": "Claude Sonnet 5.5 (agy)",
+        "description": "Google AI plan Claude via persistent /v1/agy session on the hub",
+        "behavesAs": "claude-sonnet-5-5"
       }
     ]
   },
+  "statusLine": {
+    "type": "command",
+    "command": "bash \"$HOME/.claude/statusline.sh\""
+  },
   "hooks": {
     "SessionStart": [
-      {
-        "matcher": "*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash '/Users/mjxoro/.claude/hooks/herdr-agent-state.sh' session",
-            "timeout": 10
-          }
-        ]
-      },
       {
         "matcher": "^(startup|resume|clear|compact|fork)$",
         "hooks": [
           {
             "type": "command",
-            "command": "bash '/home/mjxoro/.claude/hooks/herdr-agent-state.sh' session",
+            "command": "bash \"$HOME/.claude/hooks/herdr-agent-state.sh\" session",
             "timeout": 10
           }
         ]
