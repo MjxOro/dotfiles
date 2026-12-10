@@ -47,7 +47,7 @@ type Tool struct {
 	Needs       []string
 	Native      Native
 	AfterNative Installer
-	// Custom installers per OS; the "any" key covers every system without a native package.
+	// Custom installers per OS; the anyUnix key covers every system but Windows without a native package.
 	Custom map[OS]Installer
 	// Sudo reports whether the custom installer runs sudo on this platform.
 	Sudo func(Platform) bool
@@ -58,7 +58,7 @@ type Tool struct {
 
 func (t Tool) id() string { return t.ID }
 
-const anyOS OS = "any"
+const anyUnix OS = "unix"
 
 type methodKind int
 
@@ -84,7 +84,7 @@ func (t Tool) method(p Platform) (methodKind, Installer) {
 	if run, ok := t.Custom[p.OS]; ok {
 		return customMethod, run
 	}
-	if run, ok := t.Custom[anyOS]; ok {
+	if run, ok := t.Custom[anyUnix]; ok && p.OS != Windows {
 		return customMethod, run
 	}
 	return noMethod, nil
@@ -96,7 +96,7 @@ func (t Tool) needsSudo(p Platform) bool {
 	}
 	switch kind, _ := t.method(p); kind {
 	case nativeMethod:
-		return p.Pkg != "brew"
+		return p.sudoPkg()
 	case customMethod:
 		return t.Sudo != nil && t.Sudo(p)
 	}
@@ -122,6 +122,14 @@ func script(url string, opts scriptOpts) Installer {
 	return func(ctx *JobContext, _ Platform) error {
 		ctx.Status("running upstream installer")
 		return ctx.Sh(fmt.Sprintf("curl -fsSL %s | %s -s -- %s", url, shell, opts.Args), opts.Env)
+	}
+}
+
+// psScript runs an upstream PowerShell installer (the `irm <url> | iex` kind) with arguments.
+func psScript(url string, env map[string]string, args ...string) Installer {
+	return func(ctx *JobContext, _ Platform) error {
+		ctx.Status("running upstream installer")
+		return ctx.PS(strings.TrimSpace("& ([scriptblock]::Create((Invoke-RestMethod '"+url+"'))) "+strings.Join(args, " ")), env)
 	}
 }
 
@@ -354,14 +362,14 @@ func succeeds(args ...string) func(Platform) bool {
 
 var tools = []Tool{
 	{
-		ID: "core", Label: "Core packages", Hint: "git curl zsh unzip gcc", Group: "System",
+		ID: "core", Label: "Core packages", Hint: "git curl zsh unzip zstd gcc", Group: "System",
 		Only: []OS{Debian, Arch},
 		Native: Native{
-			Apt:    []string{"git", "curl", "build-essential", "zsh", "unzip", "xdg-utils"},
-			Pacman: []string{"git", "curl", "gcc", "zsh", "unzip", "xdg-utils"},
+			Apt:    []string{"git", "curl", "ca-certificates", "openssh-client", "less", "build-essential", "zsh", "unzip", "zstd", "xdg-utils"},
+			Pacman: []string{"git", "curl", "gcc", "zsh", "unzip", "zstd", "xdg-utils"},
 		},
 		Installed: func(Platform) bool {
-			for _, cmd := range []string{"git", "curl", "zsh", "unzip", "gcc", "xdg-open"} {
+			for _, cmd := range []string{"git", "curl", "zsh", "unzip", "zstd", "gcc", "xdg-open"} {
 				if !has(cmd) {
 					return false
 				}
@@ -378,16 +386,20 @@ var tools = []Tool{
 	},
 	{
 		ID: "shell", Label: "zsh as login shell", Group: "System",
+		Only:      unix,
 		Needs:     []string{"core"},
 		Sudo:      func(Platform) bool { return true },
-		Custom:    map[OS]Installer{anyOS: setLoginShell},
+		Custom:    map[OS]Installer{anyUnix: setLoginShell},
 		Installed: func(Platform) bool { return filepath.Base(loginShell()) == "zsh" },
 	},
 	{
 		ID: "bun", Label: "Bun", Hint: "runtime for OMP and Playwright", Group: "System",
 		Needs: []string{"core"}, // the Bun installer needs unzip
-		// SHELL=/bin/sh stops the installer from appending to the linked ~/.zshrc, which already sets PATH.
-		Custom:    map[OS]Installer{anyOS: script("https://bun.sh/install", scriptOpts{Shell: "bash", Env: map[string]string{"SHELL": "/bin/sh"}})},
+		Custom: map[OS]Installer{
+			// SHELL=/bin/sh stops the installer from appending to the linked ~/.zshrc, which already sets PATH.
+			anyUnix: script("https://bun.sh/install", scriptOpts{Shell: "bash", Env: map[string]string{"SHELL": "/bin/sh"}}),
+			Windows: psScript("https://bun.sh/install.ps1", nil),
+		},
 		Installed: cmdInstalled("bun"),
 	},
 	{
@@ -442,8 +454,9 @@ var tools = []Tool{
 	},
 	{
 		ID: "ohmyzsh", Label: "Oh My Zsh", Group: "Shell",
+		Only:  unix,
 		Needs: []string{"core"},
-		Custom: map[OS]Installer{anyOS: script("https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh", scriptOpts{
+		Custom: map[OS]Installer{anyUnix: script("https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh", scriptOpts{
 			Args: "--unattended",
 			Env:  map[string]string{"CHSH": "no", "RUNZSH": "no", "KEEP_ZSHRC": "yes"},
 		})},
@@ -464,36 +477,51 @@ var tools = []Tool{
 	},
 	{
 		ID: "herdr", Label: "herdr", Group: "Terminal",
-		Custom:    map[OS]Installer{anyOS: script("https://herdr.dev/install.sh", scriptOpts{})},
+		Custom: map[OS]Installer{
+			anyUnix: script("https://herdr.dev/install.sh", scriptOpts{}),
+			Windows: psScript("https://herdr.dev/install.ps1", nil),
+		},
 		Installed: cmdInstalled("herdr"),
 	},
 	{
 		ID: "claude", Label: "Claude Code", Group: "AI agents",
-		Custom:    map[OS]Installer{anyOS: script("https://claude.ai/install.sh", scriptOpts{Shell: "bash"})},
+		// With zstd (from core) the upstream script fetches the 151 MB compressed build instead of the 426 MB binary.
+		Needs: []string{"core"},
+		Custom: map[OS]Installer{
+			anyUnix: script("https://claude.ai/install.sh", scriptOpts{Shell: "bash"}),
+			Windows: psScript("https://claude.ai/install.ps1", nil),
+		},
 		Installed: cmdInstalled("claude"),
 	},
 	{
 		ID: "codex", Label: "Codex CLI", Group: "AI agents",
-		// The script asks "Start Codex now?" on /dev/tty, which a closed stdin does not prevent.
-		Custom:    map[OS]Installer{anyOS: script("https://chatgpt.com/codex/install.sh", scriptOpts{Env: map[string]string{"CODEX_NON_INTERACTIVE": "1"}})},
+		// The script asks "Start Codex now?" on /dev/tty (Read-Host on Windows), which a closed stdin does not prevent.
+		Custom: map[OS]Installer{
+			anyUnix: script("https://chatgpt.com/codex/install.sh", scriptOpts{Env: map[string]string{"CODEX_NON_INTERACTIVE": "1"}}),
+			Windows: psScript("https://chatgpt.com/codex/install.ps1", map[string]string{"CODEX_NON_INTERACTIVE": "1"}),
+		},
 		Installed: cmdInstalled("codex"),
 	},
 	{
 		ID: "agy", Label: "Antigravity CLI (agy)", Hint: "sign in once with `agy`", Group: "AI agents",
-		Custom:    map[OS]Installer{anyOS: agyInstall},
+		// On Windows the installer may set the user PATH (no rc file involved) but not aliases, which would go into the linked profile.
+		Custom:    map[OS]Installer{anyUnix: agyInstall, Windows: psScript("https://antigravity.google/cli/install.ps1", nil, "--skip-aliases")},
 		Installed: cmdInstalled("agy"),
 	},
 	{
 		ID: "kimi", Label: "Kimi Code", Group: "AI agents",
-		// PATH comes from zsh/.zshrc; keep upstream from appending to the linked rc file.
-		Custom: map[OS]Installer{anyOS: script("https://code.kimi.com/kimi-code/install.sh", scriptOpts{
-			Shell: "bash", Env: map[string]string{"KIMI_NO_MODIFY_PATH": "1"},
-		})},
+		// PATH comes from zsh/.zshrc; keep upstream from appending to the linked rc file. Windows keeps PATH in the user environment.
+		Custom: map[OS]Installer{
+			anyUnix: script("https://code.kimi.com/kimi-code/install.sh", scriptOpts{
+				Shell: "bash", Env: map[string]string{"KIMI_NO_MODIFY_PATH": "1"},
+			}),
+			Windows: psScript("https://code.kimi.com/kimi-code/install.ps1", nil),
+		},
 		Installed: cmdInstalled("kimi"),
 	},
 	{
 		ID: "omo", Label: "OmO", Group: "AI agents",
-		Custom: map[OS]Installer{anyOS: func(ctx *JobContext, p Platform) error {
+		Custom: map[OS]Installer{Windows: psScript("https://get.omo.dev/install.ps1", nil), anyUnix: func(ctx *JobContext, p Platform) error {
 			env := map[string]string{"OMO_NO_MODIFY_PATH": "1"}
 			if isRoot {
 				// The OmO installer refuses root unless the root install is declared intentional.
@@ -507,41 +535,23 @@ var tools = []Tool{
 		ID: "omp", Label: "OMP (Oh My Pi)", Hint: "on desktops Tern installs and updates it", Group: "AI agents",
 		Needs: []string{"bun"},
 		// Headless machines need it from here; on desktops Tern manages OMP, so only install it on request.
-		OptIn: func(p Platform) bool { return p.Desktop },
-		Custom: map[OS]Installer{anyOS: func(ctx *JobContext, _ Platform) error {
-			if err := bunGlobal(ctx, "@oh-my-pi/pi-coding-agent"); err != nil {
-				return err
-			}
-			// Bun blocks dependency postinstall scripts; onnxruntime-node needs its native binding.
-			_ = ctx.Run("bun", "pm", "-g", "trust", "onnxruntime-node", "protobufjs")
-			return nil
-		}},
+		OptIn:     func(p Platform) bool { return p.Desktop },
+		Custom:    map[OS]Installer{anyUnix: ompInstall, Windows: ompInstall},
 		Installed: cmdInstalled("omp"),
 	},
 	{
 		ID: "playwright", Label: "Playwright + browsers", Hint: "~500 MB of browsers", Group: "Extras",
-		OptIn: func(Platform) bool { return true },
-		Needs: []string{"bun"},
-		Sudo:  func(p Platform) bool { return p.OS == Debian },
-		Custom: map[OS]Installer{anyOS: func(ctx *JobContext, p Platform) error {
-			if err := bunGlobal(ctx, "playwright"); err != nil {
-				return err
-			}
-			if p.OS == Debian {
-				ctx.Status("system libraries")
-				if err := ctx.Run(sudo("env", "PATH="+os.Getenv("PATH"), which("bun"), "x", "playwright", "install-deps")...); err != nil {
-					return err
-				}
-			}
-			ctx.Status("browsers")
-			return ctx.Run("bun", "x", "playwright", "install")
-		}},
+		OptIn:     func(Platform) bool { return true },
+		Needs:     []string{"bun"},
+		Sudo:      func(p Platform) bool { return p.OS == Debian },
+		Custom:    map[OS]Installer{anyUnix: playwrightInstall, Windows: playwrightInstall},
 		Installed: cmdInstalled("playwright"),
 	},
 	{
 		ID: "nvm", Label: "nvm + Node LTS", Hint: "Bun-first setups skip this", Group: "Extras",
 		OptIn: func(Platform) bool { return true },
-		Custom: map[OS]Installer{anyOS: func(ctx *JobContext, p Platform) error {
+		Only:  unix,
+		Custom: map[OS]Installer{anyUnix: func(ctx *JobContext, p Platform) error {
 			if !exists(homePath(".nvm", "nvm.sh")) {
 				// PROFILE=/dev/null: zsh/.zshrc already loads nvm.
 				install := script("https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.4/install.sh", scriptOpts{
@@ -558,6 +568,29 @@ var tools = []Tool{
 			return exists(homePath(".nvm", "nvm.sh")) && exists(homePath(".nvm", "alias", "default"))
 		},
 	},
+}
+
+func ompInstall(ctx *JobContext, _ Platform) error {
+	if err := bunGlobal(ctx, "@oh-my-pi/pi-coding-agent"); err != nil {
+		return err
+	}
+	// Bun blocks dependency postinstall scripts; onnxruntime-node needs its native binding.
+	_ = ctx.Run("bun", "pm", "-g", "trust", "onnxruntime-node", "protobufjs")
+	return nil
+}
+
+func playwrightInstall(ctx *JobContext, p Platform) error {
+	if err := bunGlobal(ctx, "playwright"); err != nil {
+		return err
+	}
+	if p.OS == Debian {
+		ctx.Status("system libraries")
+		if err := ctx.Run(sudo("env", "PATH="+os.Getenv("PATH"), which("bun"), "x", "playwright", "install-deps")...); err != nil {
+			return err
+		}
+	}
+	ctx.Status("browsers")
+	return ctx.Run("bun", "x", "playwright", "install")
 }
 
 // buildToolJobs makes one job for the batched native install plus one per custom installer, wired by Needs.
@@ -596,7 +629,8 @@ func buildToolJobs(selected []Tool, p Platform) []Job {
 						return err
 					}
 					ctx.Status("apt-get install")
-					if err := ctx.Run(sudo(append([]string{"env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "install", "-y"}, packages...)...)...); err != nil {
+					// Recommends would double the download (xdg-utils alone pulls in X11 tools); the few worth having are listed in core.
+					if err := ctx.Run(sudo(append([]string{"env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "install", "-y", "--no-install-recommends"}, packages...)...)...); err != nil {
 						return err
 					}
 				case "pacman":
@@ -640,7 +674,7 @@ func buildToolJobs(selected []Tool, p Platform) []Job {
 			}
 		}
 		// Privileged jobs wait for the package manager so apt/dpkg locks never collide (also when running as root).
-		if tool.Sudo != nil && tool.Sudo(p) && len(native) > 0 && p.Pkg != "brew" && !slices.Contains(deps, "native") {
+		if tool.Sudo != nil && tool.Sudo(p) && len(native) > 0 && p.sudoPkg() && !slices.Contains(deps, "native") {
 			deps = append(deps, "native")
 		}
 		jobs = append(jobs, Job{ID: tool.ID, Label: tool.Label, Deps: deps, Run: func(ctx *JobContext) error { return run(ctx, p) }})

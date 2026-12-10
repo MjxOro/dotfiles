@@ -78,7 +78,7 @@ Follow the **setup-pstack** skill with these changes:
 | Cursor | OMP |
 | --- | --- |
 | `.cursor/skills/` in a project | `.claude/skills/`. OMP and Claude Code both load project skills from there. |
-| `~/.cursor/skills/` | `~/dotfiles/agents/skills/<name>/`, then run `~/dotfiles/agents/sync-skills.sh` to link it into every harness. |
+| `~/.cursor/skills/` | `~/dotfiles/agents/skills/<name>/`, then run `~/dotfiles/install.sh -l -p agents` to link it into every harness. |
 | `~/.cursor/plugins/`, `.cursor-plugin/plugin.json` | `<pstack>`. The upstream commit and version are in `<pstack>/UPSTREAM`. |
 | `.cursor/rules/*.mdc`, always-applied rules | The project's `AGENTS.md`. For a user-wide rule, `~/.omp/agent/rules/<name>.md` with `alwaysApply: true`. |
 | `https://github.com/cursor/plugins/blob/main/pstack/<path>` | `<pstack>/<path>` when that file exists. Read the local copy and never fetch it. Give the user the URL when they need a link. |

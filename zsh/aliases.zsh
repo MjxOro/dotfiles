@@ -30,49 +30,24 @@ fixmouse() {
 
 alias cc="claude --dangerously-skip-permissions"
 
+# Claude Code against another Anthropic-compatible provider; the variables reach only this claude process.
 claudedev() {
-     if [ "$1" = "zai" ]; then
-        export ANTHROPIC_BASE_URL="https://api.z.ai/api/anthropic"
-        export ANTHROPIC_AUTH_TOKEN=$ANTHROPIC_AUTH_TOKEN_OG
-        echo "Switched to Claude Profile 2 (API)"
-        source ~/.zshrc
-        echo $ANTHROPIC_BASE_URL
-        echo $ANTHROPIC_AUTH_TOKEN
-        claude
-     elif [ "$1" = "kimi" ]; then
-        export ANTHROPIC_BASE_URL=https://api.moonshot.ai/anthropic
-        export ANTHROPIC_AUTH_TOKEN=redacted
-        export ANTHROPIC_MODEL=kimi-k2-thinking
-        export ANTHROPIC_SMALL_FAST_MODEL=kimi-latest
-        echo "Switched to kimi (API)"
-        source ~/.zshrc
-        echo $ANTHROPIC_BASE_URL
-        echo $ANTHROPIC_AUTH_TOKEN
-        claude
-      elif [ "$1" = "mm" ]; then
-        export ANTHROPIC_BASE_URL="https://api.minimax.io/anthropic"
-        export ANTHROPIC_AUTH_TOKEN=$MINIMX_API_KEY
-        export ANTHROPIC_MODEL="MiniMax-M2"
-        export ANTHROPIC_SMALL_FAST_MODEL="MiniMax-M2"  # Same model
-        export API_TIMEOUT_MS=3000000
-        echo "Switched to minimax-m2 (Subscription)"
-        echo $ANTHROPIC_BASE_URL
-        echo $ANTHROPIC_AUTH_TOKEN
-        source ~/.zshrc
-        claude
-    else
-        export ANTHROPIC_BASE_URL=""
-        export ANTHROPIC_AUTH_TOKEN=""
-        export ANTHROPIC_CUSTOM_HEADERS=""
-        export ANTHROPIC_MODEL=""
-        export ANTHROPIC_SMALL_FAST_MODEL=""  # Same model
-        export API_TIMEOUT_MS=""
-        echo "Switched to Claude Profile 1 (Subscription)"
-        source ~/.zshrc
-        echo $ANTHROPIC_BASE_URL
-        echo $ANTHROPIC_AUTH_TOKEN
-        claude
-    fi
+  case "${1:-}" in
+    zai)
+      ANTHROPIC_BASE_URL="https://api.z.ai/api/anthropic" ANTHROPIC_AUTH_TOKEN="$ANTHROPIC_AUTH_TOKEN_OG" command claude
+      ;;
+    kimi)
+      ANTHROPIC_BASE_URL="https://api.moonshot.ai/anthropic" ANTHROPIC_AUTH_TOKEN=redacted \
+        ANTHROPIC_MODEL=kimi-k2-thinking ANTHROPIC_SMALL_FAST_MODEL=kimi-latest command claude
+      ;;
+    mm)
+      ANTHROPIC_BASE_URL="https://api.minimax.io/anthropic" ANTHROPIC_AUTH_TOKEN="$MINIMX_API_KEY" \
+        ANTHROPIC_MODEL=MiniMax-M2 ANTHROPIC_SMALL_FAST_MODEL=MiniMax-M2 API_TIMEOUT_MS=3000000 command claude
+      ;;
+    *)
+      command claude
+      ;;
+  esac
 }
 
 #tmux dev

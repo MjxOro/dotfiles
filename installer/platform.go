@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"fmt"
 	"os"
+	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
@@ -12,11 +13,15 @@ import (
 type OS string
 
 const (
-	MacOS  OS = "macos"
-	Debian OS = "debian"
-	Arch   OS = "arch"
-	Linux  OS = "linux" // any other distribution: scripts and release binaries only
+	MacOS   OS = "macos"
+	Debian  OS = "debian"
+	Arch    OS = "arch"
+	Linux   OS = "linux" // any other distribution: scripts and release binaries only
+	Windows OS = "windows"
 )
+
+// unix lists every system that runs the POSIX install scripts and zsh.
+var unix = []OS{MacOS, Debian, Arch, Linux}
 
 type Platform struct {
 	OS    OS
@@ -73,6 +78,12 @@ func detectPlatform() (Platform, error) {
 		default:
 			return Platform{OS: Linux, Label: label, Arch: arch, Desktop: desktop}, nil
 		}
+	case "windows":
+		// Where the upstream installers put binaries; they edit the user PATH, which this process does not see.
+		localAppData := os.Getenv("LOCALAPPDATA")
+		prependPath(filepath.Join(localAppData, "agy", "bin"),
+			filepath.Join(localAppData, "Programs", "OpenAI", "Codex", "bin"), filepath.Join(localAppData, "Programs", "Herdr", "bin"))
+		return Platform{OS: Windows, Label: "Windows", Arch: arch, Desktop: true}, nil
 	default:
 		return Platform{}, fmt.Errorf("unsupported operating system: %s", runtime.GOOS)
 	}
@@ -102,3 +113,6 @@ func (p Platform) cpu(amd64, arm64 string) (string, error) {
 	}
 	return "", fmt.Errorf("no prebuilt binary for CPU %s", p.Arch)
 }
+
+// sudoPkg reports whether the package manager needs root; Homebrew installs per user.
+func (p Platform) sudoPkg() bool { return p.Pkg == "apt" || p.Pkg == "pacman" }

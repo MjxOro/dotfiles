@@ -1,9 +1,11 @@
 package main
 
 import (
+	"errors"
 	"fmt"
+	"io"
+	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"sort"
@@ -64,6 +66,25 @@ var packageRules = map[string]packageRule{
 	"aerospace":  {only: []OS{MacOS}},
 	"sketchybar": {only: []OS{MacOS}},
 	"borders":    {only: []OS{MacOS}},
+	"tmux":       {only: unix},
+	"zsh":        {only: unix},
+	// Neovim and LazyGit read %LOCALAPPDATA% on Windows instead of ~/.config.
+	"nvim":    {links: configDirLink},
+	"lazygit": {links: configDirLink},
+	"powershell": {
+		only: []OS{Windows},
+		// profile.ps1 is the all-hosts profile of PowerShell 7 and of Windows PowerShell; it loads the
+		// other scripts from ~/.config/powershell.
+		links: func(dir string, _ Platform) []LinkSpec {
+			profile := filepath.Join(dir, "profile.ps1")
+			docs := documentsDir()
+			return []LinkSpec{
+				{"powershell", dir, homePath(".config", "powershell")},
+				{"PowerShell/profile.ps1", profile, filepath.Join(docs, "PowerShell", "profile.ps1")},
+				{"WindowsPowerShell/profile.ps1", profile, filepath.Join(docs, "WindowsPowerShell", "profile.ps1")},
+			}
+		},
+	},
 	"cliproxy": {
 		optIn: true,
 		hint:  "legacy local proxy, superseded by the hub",
@@ -107,16 +128,25 @@ var packageRules = map[string]packageRule{
 				{"hub-agy", filepath.Join(dir, "bin", "hub-agy"), homePath(".local", "bin", "hub-agy")},
 			}
 		},
-		afterLink:   func(h hookContext) error { return h.job.Run(filepath.Join(h.dir, "sync-skills.sh")) },
-		afterUnlink: func(h hookContext) error { return h.job.Run(filepath.Join(h.dir, "sync-skills.sh"), "--unlink") },
+		afterLink: func(h hookContext) error {
+			return syncSkills(filepath.Join(h.dir, "skills"), agentSkillDirs(), h.job.Log)
+		},
+		afterUnlink: func(h hookContext) error {
+			return unsyncSkills(filepath.Join(h.dir, "skills"), agentSkillDirs(), h.job.Log)
+		},
 	},
 	"codex": {
-		// ~/.codex also holds the standalone install, so only the tracked config is linked.
+		// ~/.codex also holds the standalone install, so only the tracked config files are linked.
 		links: func(dir string, _ Platform) []LinkSpec {
-			return []LinkSpec{{"codex/config.toml", filepath.Join(dir, ".codex", "config.toml"), homePath(".codex", "config.toml")}}
+			return []LinkSpec{
+				{"codex/config.toml", filepath.Join(dir, ".codex", "config.toml"), homePath(".codex", "config.toml")},
+				{"codex/agy.config.toml", filepath.Join(dir, ".codex", "agy.config.toml"), homePath(".codex", "agy.config.toml")},
+			}
 		},
 	},
 	"herdr": {
+		// herdr-hc-shell and the socket handling are Unix-only.
+		only: unix,
 		// ~/.config/herdr holds server runtime (session.json, sockets, logs); only config.toml is linked.
 		links: func(dir string, _ Platform) []LinkSpec {
 			return []LinkSpec{{"herdr/config.toml", filepath.Join(dir, "config.toml"), homePath(".config", "herdr", "config.toml")}}
@@ -124,6 +154,7 @@ var packageRules = map[string]packageRule{
 		prepare: migrateHerdrLegacySymlink,
 	},
 	"ghostty": {
+		only: unix,
 		links: func(dir string, p Platform) []LinkSpec {
 			specs := []LinkSpec{{"ghostty", dir, homePath(".config", "ghostty")}}
 			if p.OS == MacOS {
@@ -173,6 +204,16 @@ func discoverPackages(dotfilesDir string, p Platform) (packages []DotPackage, ot
 	}
 	sort.Slice(packages, func(i, j int) bool { return packages[i].ID < packages[j].ID })
 	return packages, otherOS, nil
+}
+
+// enableCommitHook points git at .githooks so commit messages are checked; a hooks path set to anything else is kept.
+func enableCommitHook(dotfilesDir string) {
+	if !has("git") || !exists(filepath.Join(dotfilesDir, ".git")) {
+		return
+	}
+	if _, current := capture("git", "-C", dotfilesDir, "config", "--local", "core.hooksPath"); strings.TrimSpace(current) == "" {
+		capture("git", "-C", dotfilesDir, "config", "--local", "core.hooksPath", ".githooks")
+	}
 }
 
 func realpath(path string) string {
@@ -254,7 +295,8 @@ func applyLink(spec LinkSpec, state LinkState, backupDir string, job *JobContext
 		if err := os.MkdirAll(filepath.Dir(backup), 0o755); err != nil {
 			return err
 		}
-		if err := job.Run("cp", "-RL", spec.Dest, backup); err != nil {
+		job.Log("backup " + spec.Dest + " -> " + backup)
+		if err := copyTree(spec.Dest, backup); err != nil {
 			return fmt.Errorf("backup failed: %w", err)
 		}
 		if err := os.RemoveAll(spec.Dest); err != nil {
@@ -312,12 +354,8 @@ func restoreFromBackup(backup, target string) {
 	if err != nil {
 		return
 	}
-	if info.IsDir() {
-		_ = os.MkdirAll(target, 0o755)
-		_ = exec.Command("cp", "-RL", backup+"/.", target+"/").Run()
-	} else if !exists(target) {
-		_ = os.MkdirAll(filepath.Dir(target), 0o755)
-		_ = exec.Command("cp", "-L", backup, target).Run()
+	if info.IsDir() || !exists(target) {
+		_ = copyTree(backup, target)
 	}
 }
 
@@ -332,7 +370,7 @@ func reconcileCliproxy(dir, backup string) error {
 	}
 	config := filepath.Join(dir, "config.yaml")
 	if !exists(config) {
-		if err := exec.Command("cp", filepath.Join(dir, "config.yaml.example"), config).Run(); err != nil {
+		if err := copyTree(filepath.Join(dir, "config.yaml.example"), config); err != nil {
 			return err
 		}
 	}
@@ -383,4 +421,78 @@ func migrateHerdrLegacySymlink(dir string) string {
 		}
 	}
 	return ""
+}
+
+// configDirLink links a package to ~/.config/<pkg>, or to %LOCALAPPDATA%\<pkg> where Windows tools look instead.
+func configDirLink(dir string, p Platform) []LinkSpec {
+	id := filepath.Base(dir)
+	if p.OS == Windows {
+		return []LinkSpec{{id, dir, filepath.Join(os.Getenv("LOCALAPPDATA"), id)}}
+	}
+	return []LinkSpec{{id, dir, homePath(".config", id)}}
+}
+
+// documentsDir asks Windows for the Documents folder, which OneDrive often moves out of the profile.
+func documentsDir() string {
+	if code, out := capture("powershell", "-NoProfile", "-NonInteractive", "-Command", "[Environment]::GetFolderPath('MyDocuments')"); code == 0 && strings.TrimSpace(out) != "" {
+		return strings.TrimSpace(out)
+	}
+	return homePath("Documents")
+}
+
+// symlinksAllowed reports whether this user may create symlinks: on Windows that takes Developer Mode or an admin shell.
+func symlinksAllowed() bool {
+	dir, err := os.MkdirTemp("", "dotfiles-")
+	if err != nil {
+		return false
+	}
+	defer os.RemoveAll(dir)
+	return os.Symlink(dir, filepath.Join(dir, "link")) == nil
+}
+
+// copyTree copies a file or directory like `cp -RL`: symlinks are followed, existing files overwritten,
+// and entries that are neither files nor directories (sockets, dangling links) skipped.
+func copyTree(src, dst string) error {
+	info, err := os.Stat(src)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	switch {
+	case info.IsDir():
+		if err := os.MkdirAll(dst, 0o755); err != nil {
+			return err
+		}
+		entries, err := os.ReadDir(src)
+		if err != nil {
+			return err
+		}
+		for _, entry := range entries {
+			if err := copyTree(filepath.Join(src, entry.Name()), filepath.Join(dst, entry.Name())); err != nil {
+				return err
+			}
+		}
+		return nil
+	case info.Mode().IsRegular():
+		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+			return err
+		}
+		in, err := os.Open(src)
+		if err != nil {
+			return err
+		}
+		defer in.Close()
+		out, err := os.OpenFile(dst, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, info.Mode().Perm())
+		if err != nil {
+			return err
+		}
+		if _, err := io.Copy(out, in); err != nil {
+			out.Close()
+			return err
+		}
+		return out.Close()
+	}
+	return nil
 }
