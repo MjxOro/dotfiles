@@ -5,11 +5,6 @@
       "enabledFeatures": null,
       "enabled": true
     },
-    "pi-autoresearch": {
-      "version": "1.0.0",
-      "enabledFeatures": null,
-      "enabled": true
-    },
     "pi-multi-pass": {
       "version": "1.2.6",
       "enabledFeatures": null,

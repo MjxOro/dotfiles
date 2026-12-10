@@ -10,8 +10,6 @@
         "@oh-my-pi/pi-coding-agent": "13.14.2",
         "@oh-my-pi/pi-tui": "13.14.2",
         "@sinclair/typebox": "^0.34.41",
-        "autoresearch-opencode": "https://github.com/dabiggm0e/autoresearch-opencode",
-        "pi-autoresearch": "https://github.com/davebcn87/pi-autoresearch",
         "pi-design-deck": "^0.3.4",
         "pi-multi-pass": "^1.2.6",
       },
@@ -321,8 +319,6 @@
     "ast-types": ["ast-types@0.13.4", "", { "dependencies": { "tslib": "^2.0.1" } }, "sha512-x1FCFnFifvYDDzTaLII71vG5uvDwgtmDTEVWAxrgeiR8VjMONcCXJx7E+USjDtHlwFmt9MysbqgF9b9Vjr6w+w=="],
 
     "async": ["async@3.2.6", "", {}, "sha512-htCUDlxyyCLMgaM3xXg0C0LW2xqfuQ6p05pCEIsXuyQ+a1koYKTuBMzRNwmybfLgvJDMd0r1LTn4+E0Ti6C2AA=="],
-
-    "autoresearch-opencode": ["autoresearch-opencode@github:dabiggm0e/autoresearch-opencode#679a331", {}, "dabiggm0e-autoresearch-opencode-679a331", "sha512-/+KUuHDj+NZhcktTi1WLq2pPop0PV6zrHxC05gC23J6yig2uUFjIz/GrGeS2UxKgBVHuBtt34cBvAuHoboHYvA=="],
 
     "b4a": ["b4a@1.8.0", "", { "peerDependencies": { "react-native-b4a": "*" }, "optionalPeers": ["react-native-b4a"] }, "sha512-qRuSmNSkGQaHwNbM7J78Wwy+ghLEYF1zNrSeMxj4Kgw6y33O3mXcQ6Ie9fRvfU/YnxWkOchPXbaLb73TkIsfdg=="],
 
@@ -639,8 +635,6 @@
     "path-scurry": ["path-scurry@2.0.2", "", { "dependencies": { "lru-cache": "^11.0.0", "minipass": "^7.1.2" } }, "sha512-3O/iVVsJAPsOnpwWIeD+d6z/7PmqApyQePUtCndjatj/9I5LylHvt5qluFaBT3I5h3r1ejfR056c+FCv+NnNXg=="],
 
     "pend": ["pend@1.2.0", "", {}, "sha512-F3asv42UuXchdzt+xXqfW1OGlVBe+mxa2mqI0pg5yAHZPvFmY3Y6drSf/GQ1A86WgWEN9Kzh/WrgKa6iGcHXLg=="],
-
-    "pi-autoresearch": ["pi-autoresearch@github:davebcn87/pi-autoresearch#21e7ae9", { "peerDependencies": { "@mariozechner/pi-ai": "*", "@mariozechner/pi-coding-agent": "*", "@mariozechner/pi-tui": "*", "@sinclair/typebox": "*" } }, "davebcn87-pi-autoresearch-21e7ae9", "sha512-4JLWRhnB6+QSk6+pDOL6I1C1rQWSGuhuUIdNMuCJUC1AEdeo1VmslkrxIyNpw68pLQUJktkC8K/eYiGvtva8vA=="],
 
     "pi-design-deck": ["pi-design-deck@0.3.4", "", {}, "sha512-YFZ5MPwIem5jAAYh7jGscVCEdCqwnZMev2/W+Iz2NNSiedvUyiMkPg/iYUWrGm0/m6QnzPoNyZ6DbuJG+QCNOw=="],
 
