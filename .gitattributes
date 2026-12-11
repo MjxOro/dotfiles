@@ -1,0 +1,4 @@
+# Git for Windows checks text out with CRLF by default; bash (Git Bash, which runs Claude Code's
+# hooks and the commit-msg hook on Windows) fails on CRLF scripts.
+*.sh text eol=lf
+.githooks/* text eol=lf

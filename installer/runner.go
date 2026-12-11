@@ -71,6 +71,12 @@ func (c *JobContext) Sh(script string, env map[string]string) error {
 	return c.RunEnv(env, "bash", "-c", "set -eo pipefail\n"+script)
 }
 
+// PS runs a Windows PowerShell script; -NonInteractive makes a prompting installer fail instead of hang.
+func (c *JobContext) PS(script string, env map[string]string) error {
+	return c.RunEnv(env, "powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command",
+		"$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'\n"+script)
+}
+
 type Job struct {
 	ID    string
 	Label string
@@ -148,13 +154,12 @@ type jobDone struct {
 // succeed, and a failed dependency skips its dependents. Only Update touches the entries; jobs run
 // as commands and report back with jobDone.
 type board struct {
-	entries     []*entry
-	byID        map[string]*entry
-	mode        BoardMode
-	concurrency int
-	active      int
-	width       int
-	spinner     spinner.Model
+	entries []*entry
+	byID    map[string]*entry
+	mode    BoardMode
+	active  int
+	width   int
+	spinner spinner.Model
 }
 
 func (b *board) Init() tea.Cmd {
@@ -230,7 +235,7 @@ func (b *board) advance() tea.Cmd {
 				}
 				ready = ready && dep.state == done
 			}
-			if e.state != pending || !ready || b.active >= b.concurrency {
+			if e.state != pending || !ready {
 				continue
 			}
 			b.active++
@@ -247,8 +252,8 @@ func (b *board) advance() tea.Cmd {
 // runJobs runs the jobs under a live board on a terminal, or prints a line per finished job.
 // Input stays with the terminal (cooked mode), so Ctrl-C reaches the installers as SIGINT too
 // and the board stops with tea.ErrInterrupted.
-func runJobs(jobs []Job, logDir string, mode BoardMode, concurrency int) (map[string]JobResult, error) {
-	b := &board{byID: map[string]*entry{}, mode: mode, concurrency: concurrency, width: termWidth(),
+func runJobs(jobs []Job, logDir string, mode BoardMode) (map[string]JobResult, error) {
+	b := &board{byID: map[string]*entry{}, mode: mode, width: termWidth(),
 		spinner: spinner.New(spinner.WithSpinner(spinner.MiniDot), spinner.WithStyle(cyan))}
 	for _, job := range jobs {
 		e := &entry{job: job, ctx: &JobContext{LogPath: filepath.Join(logDir, job.ID+".log")}, state: pending}

@@ -121,6 +121,13 @@ func run() (int, error) {
 		return exitCode(problems), nil
 	}
 
+	canLink := platform.OS != Windows || symlinksAllowed()
+	if !canLink {
+		log.Warn("Linking needs Windows Developer Mode, which lets you create symlinks: turn it on (start ms-settings:developers) and re-run. Dotfiles are not linked this time.")
+		chosen = nil
+	}
+	askPackages := opts.Packages == nil && canLink
+
 	// -----------------------------------------------------------------------
 	// Tools: probe all in parallel, offer only what is missing and installable here
 	// -----------------------------------------------------------------------
@@ -192,7 +199,7 @@ func run() (int, error) {
 				Height(min(len(options)+4, termHeight()-4)).
 				Value(&toolIDs)))
 		}
-		if opts.Packages == nil {
+		if askPackages {
 			options := make([]huh.Option[string], len(packages))
 			for i, pkg := range packages {
 				options[i] = huh.NewOption(fmt.Sprintf("%-11s %s", pkg.ID, dim.Render(packageHint(pkg))), pkg.ID)
@@ -211,7 +218,7 @@ func run() (int, error) {
 		conflictsNow := func() []string { return conflicts(pick(packages, pkgIDs, DotPackage.id)) }
 		// Follows the dotfiles page; with fixed packages it is only added when something conflicts,
 		// so the form never consists of hidden pages alone.
-		if opts.Packages == nil || len(conflictsNow()) > 0 {
+		if askPackages || len(conflictsNow()) > 0 {
 			groups = append(groups, huh.NewGroup(huh.NewConfirm().
 				Title("Replace existing files?").
 				DescriptionFunc(func() string { return strings.Join(conflictsNow(), "\n") }, &pkgIDs).
@@ -221,7 +228,7 @@ func run() (int, error) {
 				WithHideFunc(func() bool { return len(conflictsNow()) == 0 }))
 		}
 		if !hubKeyPresent {
-			// AGENTS.md: one key per machine, never in the repo.
+			// One key per machine, never in the repo (see the cliproxy-hub skill).
 			groups = append(groups, huh.NewGroup(huh.NewInput().
 				Title("CLIProxyAPI hub key").
 				Description("Create one for this machine at "+hubURL+" · empty to skip").
@@ -240,7 +247,7 @@ func run() (int, error) {
 		if len(missing) > 0 {
 			log.Success("Install: " + listOr(toolLabels(selected), "nothing"))
 		}
-		if opts.Packages == nil {
+		if askPackages {
 			log.Success("Link: " + listOr(packageIDs(chosen), "nothing"))
 		}
 		if n := len(conflicts(chosen)); n > 0 && replace {
@@ -284,7 +291,7 @@ func run() (int, error) {
 		case stdoutTTY && !opts.Verbose:
 			mode = boardLive
 		}
-		results, err := runJobs(buildToolJobs(selected, platform), logDir, mode, 6)
+		results, err := runJobs(buildToolJobs(selected, platform), logDir, mode)
 		if err != nil {
 			return 1, err
 		}
@@ -296,9 +303,14 @@ func run() (int, error) {
 		problems += reportTools(selected, results, platform, log)
 	}
 
+	enableCommitHook(dotfilesDir)
+
 	// -----------------------------------------------------------------------
 	// Link
 	// -----------------------------------------------------------------------
+	if !canLink {
+		problems++
+	}
 	if len(chosen) > 0 {
 		log.Step(fmt.Sprintf("Linking %d package(s)", len(chosen)))
 		var results []*PackageResult

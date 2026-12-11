@@ -23,3 +23,11 @@ screen_reader_detection_done = true
 [tui.model_availability_nux]
 gpt-6-astra = 2
 "gpt-6.1-sol" = 4
+
+# CLIProxyAPI hub provider (use with `codex -p agy` or `-c model_provider=cliproxy -m agy/gemini-4-neon`).
+[model_providers.cliproxy]
+name = "CLIProxyAPI"
+base_url = "https://cliproxy.risktozero.sh/v1"
+wire_api = "responses"
+env_key = "CLIPROXY_API_KEY"
+requires_openai_auth = false

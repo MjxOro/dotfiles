@@ -1,0 +1,44 @@
+---
+name: cliproxy-hub
+description: "Model access through the self-hosted CLIProxyAPI hub (cliproxy.risktozero.sh). Use when setting up or auditing a machine, pointing a coding agent (Claude Code, Codex, OMP, OmO, Kimi, Hermes, ...) at the hub, handling the per-machine hub key, or debugging hub auth (401s, missing models)."
+---
+
+# CLIProxyAPI hub
+
+Every machine set up from the dotfiles reaches models through the hub instead of logging each agent into provider subscriptions.
+
+- Endpoint: `https://cliproxy.risktozero.sh` (Anthropic API at the root, OpenAI-compatible API at `/v1`). Source and deployment: `~/projects/CLIProxyAPI` on the home server (`deploy/hub/README.md`).
+- Models: the Claude subscriptions signed in on the hub, plus OpenGateway's DeepSeek models (`deepseek/deepseek-v4.1-flash-ultrafast`, `deepseek/deepseek-v4-pro`, `deepseek/deepseek-v4-flash`, `deepseek/deepseek-flash`), which the hub forwards to `https://apis.opengateway.ai/v1` with the OpenGateway key from its own config (pay per use). Both API formats work for every model.
+- Google AI plan models (`agy/gemini-4-hydrogen`, `agy/gemini-4-neon`, `agy/gemini-4-carbon`, `agy/claude-opus-5-5`, `agy/claude-sonnet-5-5`, the `agy/gemini-pro-orchestrator*` models) ride the hub through the native `agy-host` executor, which routes `/v1/messages`, `/v1/chat/completions`, and `/v1/responses` into persistent host `/v1/agy` sessions (`--mode auto --dangerously-skip-permissions`) keyed 1:1 by harness session ID with warm cache, last-step context usage reporting, and automatic idle cleanup. One entry per model, never one per effort level: set the reasoning level in the agent (OMP's thinking level, Claude Code's effort, Codex's reasoning effort), which becomes `agy --effort`.
+- Key: one API key per machine, named after the host, created at `https://cliproxy.risktozero.sh/hub.html` (Google sign-in, `mattheweoro@gmail.com` only). Every agent on that machine uses it.
+- Subscriptions (Claude, ChatGPT/Codex, Kimi) are signed in only on the hub dashboard. Do not log an agent into a subscription directly: refresh tokens are single-use, so a second login on a machine fights the hub's and signs one of them out.
+- The key lives in `~/.config/cliproxy/api-key` (directory 700, file 600), outside every repo. `./install.sh` asks for it when the file is missing. Agents read that file directly, so sessions started outside zsh (herdr, tern, services, GUI apps) authenticate too. The tracked `zsh/cliproxy.zsh` derives `CLIPROXY_BASE_URL` and `CLIPROXY_API_KEY` from it for scripts and env-only tools.
+- Never export the generic `ANTHROPIC_BASE_URL`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_API_KEY`, `OPENAI_BASE_URL` or `OPENAI_API_KEY` globally: OMP falls back to them for its own providers, and the Hermes Claude-subscription plugin rejects every request while they are set. The repo checks (`installer/repo_test.go`) fail on such exports.
+- Tracked configs read the key file or `CLIPROXY_API_KEY` and never contain the key; the repo checks fail if the key appears in a tracked file.
+
+## Hook up every installed agent
+
+Detect installed agents (`command -v claude codex omp omo kimi amp opencode droid hermes`), back up each config before editing, point each at the hub, and report which were configured and which were skipped.
+
+| Agent | Configuration |
+| --- | --- |
+| Claude Code | `claude/.claude/settings.json`: `"env": {"ANTHROPIC_BASE_URL": "https://cliproxy.risktozero.sh"}` and `"apiKeyHelper": "cat \"$HOME/.config/cliproxy/api-key\""`. Settings `env` applies only to Claude Code. |
+| Codex | `codex/.codex/config.toml` defines `[model_providers.cliproxy]` (`base_url = "https://cliproxy.risktozero.sh/v1"`, `wire_api = "responses"`, `env_key = "CLIPROXY_API_KEY"`, `requires_openai_auth = false`) while keeping the default `gpt-6.1-sol` provider intact until a ChatGPT/Codex subscription is signed in on the hub. `codex/.codex/agy.config.toml` adds a v2 profile (`codex -p agy`, default `agy/gemini-4-neon`) so Codex can run any `agy/*` model via the hub. Codex reads only environment variables (`env_key`), so a Codex session started outside zsh needs `CLIPROXY_API_KEY` in its own environment. |
+| OMP | A separate `cliproxy` provider in `omp/agent/models.yml` with `baseUrl: https://cliproxy.risktozero.sh`, `api: anthropic-messages`, `apiKey: '!cat "$HOME/.config/cliproxy/api-key"'` and `discovery.type: openai-models-list`; every `modelRoles` entry in `omp/agent/config.yml` uses `cliproxy/<model>`. A bare variable name would be sent literally when the variable is unset. Leave the built-in `anthropic`/`openai` providers alone. Take `api`, `auth` and discovery fields from `omp://models.md`. |
+| OmO | Local files, not in the repo. `~/.omo/agent/models.json`: a separate `cliproxy` provider with `"baseUrl": "https://cliproxy.risktozero.sh"`, `"api": "anthropic-messages"`, `"apiKey": "!cat \"$HOME/.config/cliproxy/api-key\""` and `models` entries for the Claude, `agy/*`, and DeepSeek ids the hub serves. `~/.omo/agent/settings.json`: `"defaultProvider": "cliproxy"`. `~/.omo/omo.jsonc`: model refs `cliproxy/<model>` instead of `anthropic-subscription/...`. |
+| Others (Kimi Code, Amp, opencode, Droid, Hermes, ...) | The tool's own custom-provider setting with the hub URL (Anthropic at the root, OpenAI at `/v1`) and `CLIPROXY_API_KEY`. If a tool only reads the generic variables, wrap that one command in `zsh/aliases.zsh`, e.g. `tool() { OPENAI_BASE_URL="$CLIPROXY_BASE_URL/v1" OPENAI_API_KEY="$CLIPROXY_API_KEY" command tool "$@"; }`. Check the tool's docs for field names; do not guess. |
+
+Verify with `curl -s "$CLIPROXY_BASE_URL/v1/models" -H "Authorization: Bearer $CLIPROXY_API_KEY"` (expects a JSON model list), then send a one-line prompt from each configured agent.
+
+## Session costs
+
+The hub does not publish model prices in `/v1/models` or `usage.cost`, and none of the installed harnesses read proxy pricing for custom providers. Costs are configured client-side at list price (USD per 1M tokens):
+
+- **OMP:** `providers.cliproxy.modelOverrides.<id>.cost` in `omp/agent/models.yml` (`openai-models-list` discovery defaults every model to $0, which hides the status-line cost segment). When adding a new hub model, add its `cost` override there and run `omp models refresh`.
+- **Claude Code:** computes `cost.total_cost_usd` client-side at list price for Claude IDs and displays it through `claude/.claude/statusline.sh` (wired via `statusLine` in `claude/.claude/settings.json`). Unknown non-Claude IDs (`agy/*`, `deepseek/*`) fall back to the Opus rate unless `/etc/claude-code/managed-settings.json` (macOS: `/Library/Application Support/ClaudeCode/managed-settings.json`) sets `modelPricing.overrides`.
+- **OmO:** `providers.cliproxy.models[].cost` in `~/.omo/agent/models.json`.
+- **Codex and Kimi Code:** no custom-provider cost configuration or proxy cost display exists.
+
+Claude subscriptions are intended for Claude Code. Routing them through other agents works through the hub but raises the risk of account action, so prefer non-Claude models in other agents when a choice exists.
+
+The `cliproxy/` package (local Docker CLIProxyAPIPlus, Codex-only) is superseded by the hub; do not install it on new machines.

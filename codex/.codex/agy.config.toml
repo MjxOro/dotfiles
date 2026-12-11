@@ -1,0 +1,5 @@
+# Codex profile for Google AI plan models routed through persistent /v1/agy sessions on the hub.
+# Use with: codex -p agy  (override model with `-m agy/gemini-4-hydrogen`, etc.)
+model_provider = "cliproxy"
+model = "agy/gemini-4-neon"
+model_reasoning_effort = "high"

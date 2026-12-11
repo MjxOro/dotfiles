@@ -1,5 +1,5 @@
 providers:
-  # CLIProxyAPI hub (see AGENTS.md). The key is read from ~/.config/cliproxy/api-key so
+  # CLIProxyAPI hub (see the cliproxy-hub skill). The key is read from ~/.config/cliproxy/api-key so
   # sessions started outside zsh (herdr, tern, services) authenticate too.
   cliproxy:
     baseUrl: https://cliproxy.risktozero.sh
@@ -8,17 +8,66 @@ providers:
     auth: apiKey
     discovery:
       type: openai-models-list
-    # Google AI plan via agy on the hub (cliproxy-antigravity): send the thinking level as an
-    # effort name, which becomes `agy --effort`, instead of a token budget the hub would round
-    # up a level. Efforts are the ones agy offers per model.
+    # Google AI plan via agy on the hub (native agy-host persistent /v1/agy sessions): send the
+    # thinking level as an effort name, which becomes `agy --effort`, instead of a token budget
+    # the hub would round up a level. Efforts are the ones agy offers per model.
+    # cost: list prices in USD per 1M tokens, for session cost display.
     modelOverrides:
+      claude-opus-5-5:
+        cost: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 }
+      claude-sonnet-5-5:
+        cost: { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 }
+      claude-haiku-5-5:
+        cost: { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 }
+      claude-fable-5-2:
+        cost: { input: 8, output: 40, cacheRead: 0.2, cacheWrite: 10 }
       agy/gemini-4-hydrogen:
         thinking: { mode: anthropic-adaptive, efforts: [low, medium, high, xhigh] }
+        cost: { input: 1.5, output: 7.5, cacheRead: 0.075, cacheWrite: 0 }
       agy/gemini-4-neon:
         thinking: { mode: anthropic-adaptive, efforts: [low, medium, high, xhigh] }
+        cost: { input: 3, output: 15, cacheRead: 0.15, cacheWrite: 0 }
       agy/gemini-4-carbon:
         thinking: { mode: anthropic-adaptive, efforts: [low, medium, high] }
+        cost: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 0 }
       agy/claude-opus-5-5:
         thinking: { mode: anthropic-adaptive, efforts: [low, medium, high] }
+        cost: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 }
       agy/claude-sonnet-5-5:
         thinking: { mode: anthropic-adaptive, efforts: [low, medium, high] }
+        cost: { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 }
+      agy/gemini-pro-orchestrator:
+        cost: { input: 3, output: 15, cacheRead: 0.15, cacheWrite: 0 }
+      agy/gemini-pro-orchestrator-argon:
+        cost: { input: 3, output: 15, cacheRead: 0.15, cacheWrite: 0 }
+      agy/gemini-pro-orchestrator-neon:
+        cost: { input: 3, output: 15, cacheRead: 0.15, cacheWrite: 0 }
+      deepseek/deepseek-v4-pro:
+        cost: { input: 1.32, output: 3.96, cacheRead: 0.044, cacheWrite: 0 }
+      deepseek/deepseek-v4-flash:
+        cost: { input: 0.44, output: 1.32, cacheRead: 0.014, cacheWrite: 0 }
+      deepseek/deepseek-v4.1-flash-ultrafast:
+        cost: { input: 0.3, output: 1.2, cacheRead: 0.006, cacheWrite: 0 }
+      deepseek/deepseek-flash:
+        cost: { input: 0.15, output: 0.6, cacheRead: 0.003, cacheWrite: 0 }
+      # Meta Muse models via api-keys.meta on the hub (https://api.meta.ai/v1).
+      muse-ember-1.0:
+        thinking: { mode: anthropic-adaptive, efforts: [low, medium, high, xhigh] }
+      muse-wonder-1.0:
+        thinking: { mode: anthropic-adaptive, efforts: [low, medium, high, xhigh] }
+      muse-wonder-1.0-contributor:
+        thinking: { mode: anthropic-adaptive, efforts: [low, medium, high, xhigh] }
+      muse-wonder-full-1.0:
+        thinking: { mode: anthropic-adaptive, efforts: [low, medium, high, xhigh] }
+      muse-wonder-full-1.0-contributor:
+        thinking: { mode: anthropic-adaptive, efforts: [low, medium, high, xhigh] }
+      muse-spark-1.3:
+        thinking: { mode: anthropic-adaptive, efforts: [low, medium, high, xhigh] }
+      muse-spark-1.3-contributor:
+        thinking: { mode: anthropic-adaptive, efforts: [low, medium, high, xhigh] }
+      muse-spark-1.2:
+        thinking: { mode: anthropic-adaptive, efforts: [low, medium, high, xhigh] }
+      muse-spark-1.2-contributor:
+        thinking: { mode: anthropic-adaptive, efforts: [low, medium, high, xhigh] }
+      muse-spark-1.1:
+        thinking: { mode: anthropic-adaptive, efforts: [low, medium, high, xhigh] }

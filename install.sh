@@ -72,7 +72,8 @@ if ! go_usable; then
   install_go
 fi
 
-# Incremental: unchanged sources rebuild from Go's build cache in well under a second.
-(cd "$INSTALLER_DIR" && go build -o "$INSTALLER_BIN" .) || fail "Building the installer failed (go build in installer/)"
+# Incremental: unchanged sources rebuild from Go's build cache in well under a second. No VCS stamp:
+# it costs a git call and fails when the repo belongs to another user (e.g. a root run).
+(cd "$INSTALLER_DIR" && go build -buildvcs=false -o "$INSTALLER_BIN" .) || fail "Building the installer failed (go build in installer/)"
 
 exec "$INSTALLER_BIN" --dotfiles-dir "$DOTFILES_DIR" "$@"

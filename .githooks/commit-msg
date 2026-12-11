@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Checks commit messages against the Commits rules in AGENTS.md.
+# ./install.sh enables it for the clone (git config core.hooksPath .githooks).
+set -euo pipefail
+
+types='feat|fix|refactor|perf|docs|test|ci|chore|revert'
+
+# The message as git stores it: up to the `commit -v` scissors line, without comment lines.
+message="$(sed -e '/^# -* >8 -*$/,$d' -e '/^#/d' "$1")"
+subject="$(printf '%s\n' "$message" | sed -n 1p)"
+
+case "$subject" in
+  "Merge "* | "Revert \""* | "fixup! "* | "squash! "* | "amend! "*) exit 0 ;;
+esac
+
+problems=""
+problem() { problems="$problems  - $1"$'\n'; }
+
+format="^($types): [^ ]"
+capitalized="^($types): [A-Z][a-z]"
+if [[ ! "$subject" =~ $format ]]; then
+  problem "subject must be 'type: summary' with a type from: ${types//|/, } (no scope, no '!')"
+elif [[ "$subject" =~ $capitalized ]]; then
+  problem "start the summary in lower case"
+fi
+[[ "$subject" == *. ]] && problem "drop the period at the end of the subject"
+[ "${#subject}" -gt 72 ] && problem "keep the subject within 72 characters (it has ${#subject})"
+[ -n "$(printf '%s\n' "$message" | sed -n 2p)" ] && problem "leave a blank line between the subject and the body"
+if printf '%s\n' "$message" | grep -qiE '^(co-authored-by|assisted-by|generated-by):|^(🤖 *)?generated (with|by) '; then
+  problem "remove lines that name the agent or model (Co-authored-by, Generated with, ...)"
+fi
+
+if [ -n "$problems" ]; then
+  printf 'commit-msg: message rejected (rules: AGENTS.md, Commits)\n%s' "$problems" >&2
+  exit 1
+fi
