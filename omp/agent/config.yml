@@ -19,6 +19,8 @@ enabledModels:
   - cliproxy/*
   - cliproxy/deepseek/*
   - cliproxy/agy/*
+  - cliproxy/vercel/*
+  - cliproxy/vercel/*/*
   - antigravity-cli/*
   - zhipu-coding-plan/glm-5.3
 # OpenRouter's key (zsh/secrets.zsh) is for other tools; its 300+ pay-per-token models stay out of omp.
