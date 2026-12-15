@@ -38,6 +38,9 @@ func syncSkills(store string, agentDirs []string, log func(string)) error {
 	if err := os.MkdirAll(store, 0o755); err != nil {
 		return err
 	}
+	if real := realpath(store); real != "" {
+		store = real
+	}
 	for _, agentDir := range agentDirs {
 		if err := os.MkdirAll(agentDir, 0o755); err != nil {
 			return err
