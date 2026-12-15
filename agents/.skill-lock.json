@@ -1,87 +1,139 @@
 {
-  "version": 3,
+  "dismissed": {},
   "skills": {
-    "herdr": {
-      "source": "herdrdev/herdr",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/herdrdev/herdr.git",
-      "skillPath": "skills/herdr/SKILL.md",
-      "skillFolderHash": "b9dcfddcfa7ce43e2e4cf60e724c519be553f149",
-      "installedAt": "2026-09-12T16:00:13.874Z",
-      "updatedAt": "2026-09-12T16:00:13.874Z"
-    },
     "agent-browser": {
+      "installedAt": "2026-09-17T02:12:29.999Z",
+      "skillFolderHash": "82def67855a0d2aad7794207951820fa5422fdb0",
+      "skillPath": "skills/agent-browser/SKILL.md",
       "source": "vercel-labs/agent-browser",
       "sourceType": "github",
       "sourceUrl": "https://github.com/vercel-labs/agent-browser.git",
-      "skillPath": "skills/agent-browser/SKILL.md",
-      "skillFolderHash": "82def67855a0d2aad7794207951820fa5422fdb0",
-      "installedAt": "2026-09-17T02:12:29.999Z",
       "updatedAt": "2026-09-17T02:12:29.999Z"
     },
     "anti-reversing-techniques": {
+      "installedAt": "2026-10-12T17:00:23.760Z",
+      "skillFolderHash": "ae581d160ffd5bc38b0145554bdff97991f13bb7",
+      "skillPath": "plugins/reverse-engineering/skills/anti-reversing-techniques/SKILL.md",
       "source": "wshobson/agents",
       "sourceType": "github",
       "sourceUrl": "https://github.com/wshobson/agents.git",
-      "skillPath": "plugins/reverse-engineering/skills/anti-reversing-techniques/SKILL.md",
-      "skillFolderHash": "ae581d160ffd5bc38b0145554bdff97991f13bb7",
-      "installedAt": "2026-10-12T17:00:23.760Z",
       "updatedAt": "2026-10-12T17:00:23.760Z"
     },
+    "be-delusional": {
+      "commit": "d31bdc9679ff2e51677981c2d6781cf53669a4f0",
+      "installedAt": "2026-12-15T20:50:45.689Z",
+      "skillFolderHash": "e6896ee405f4bc422a60402e16c13ae54e74b78a",
+      "skillPath": "be-delusional/SKILL.md",
+      "source": "DannyMac180/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/DannyMac180/skills.git",
+      "updatedAt": "2026-12-15T20:50:45.689Z"
+    },
     "binary-analysis-patterns": {
+      "installedAt": "2026-10-12T17:00:23.762Z",
+      "skillFolderHash": "a248637539b7d3e728b18d1ac4cac13b58ed186f",
+      "skillPath": "plugins/reverse-engineering/skills/binary-analysis-patterns/SKILL.md",
       "source": "wshobson/agents",
       "sourceType": "github",
       "sourceUrl": "https://github.com/wshobson/agents.git",
-      "skillPath": "plugins/reverse-engineering/skills/binary-analysis-patterns/SKILL.md",
-      "skillFolderHash": "a248637539b7d3e728b18d1ac4cac13b58ed186f",
-      "installedAt": "2026-10-12T17:00:23.762Z",
       "updatedAt": "2026-10-12T17:00:23.762Z"
     },
-    "memory-forensics": {
-      "source": "wshobson/agents",
+    "bro": {
+      "commit": "c49a83a23da9d0c91acaa9be218beeee1708e908",
+      "installedAt": "2026-12-15T20:50:54.234Z",
+      "skillFolderHash": "53c3b2c5dc11fe0ee4156468da27505df9239dc6",
+      "skillPath": "harness/pstack/claude-code/skills/bro/SKILL.md",
+      "source": "cursor/plugins",
       "sourceType": "github",
-      "sourceUrl": "https://github.com/wshobson/agents.git",
-      "skillPath": "plugins/reverse-engineering/skills/memory-forensics/SKILL.md",
-      "skillFolderHash": "7ccb0a2b92116418b41f69b9c0d991750f3a6b19",
-      "installedAt": "2026-10-12T17:00:23.765Z",
-      "updatedAt": "2026-10-12T17:00:23.765Z"
-    },
-    "protocol-reverse-engineering": {
-      "source": "wshobson/agents",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/wshobson/agents.git",
-      "skillPath": "plugins/reverse-engineering/skills/protocol-reverse-engineering/SKILL.md",
-      "skillFolderHash": "54459712f1873c743c564ba20334883fd80dcbb3",
-      "installedAt": "2026-10-12T17:00:23.766Z",
-      "updatedAt": "2026-10-12T17:00:23.766Z"
+      "sourceUrl": "https://github.com/cursor/plugins.git",
+      "updatedAt": "2026-12-15T20:50:54.234Z"
     },
     "ctf-reverse": {
+      "installedAt": "2026-10-12T17:00:26.379Z",
+      "skillFolderHash": "970fee3b54314a714aeeaaa054d7a6b197d95424",
+      "skillPath": "ctf-reverse/SKILL.md",
       "source": "ljagiello/ctf-skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/ljagiello/ctf-skills.git",
-      "skillPath": "ctf-reverse/SKILL.md",
-      "skillFolderHash": "970fee3b54314a714aeeaaa054d7a6b197d95424",
-      "installedAt": "2026-10-12T17:00:26.379Z",
       "updatedAt": "2026-10-12T17:00:26.379Z"
     },
-    "vm-and-bytecode-reverse": {
-      "source": "yaklang/hack-skills",
+    "herdr": {
+      "installedAt": "2026-09-12T16:00:13.874Z",
+      "skillFolderHash": "b9dcfddcfa7ce43e2e4cf60e724c519be553f149",
+      "skillPath": "skills/herdr/SKILL.md",
+      "source": "herdrdev/herdr",
       "sourceType": "github",
-      "sourceUrl": "https://github.com/yaklang/hack-skills.git",
-      "skillPath": "skills/vm-and-bytecode-reverse/SKILL.md",
-      "skillFolderHash": "5ac00a7f21c5396b1065482d333f06e94e1dad60",
-      "installedAt": "2026-10-12T17:00:30.812Z",
-      "updatedAt": "2026-10-12T17:00:30.812Z"
+      "sourceUrl": "https://github.com/herdrdev/herdr.git",
+      "updatedAt": "2026-09-12T16:00:13.874Z"
+    },
+    "memory-forensics": {
+      "installedAt": "2026-10-12T17:00:23.765Z",
+      "skillFolderHash": "7ccb0a2b92116418b41f69b9c0d991750f3a6b19",
+      "skillPath": "plugins/reverse-engineering/skills/memory-forensics/SKILL.md",
+      "source": "wshobson/agents",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/wshobson/agents.git",
+      "updatedAt": "2026-10-12T17:00:23.765Z"
+    },
+    "protocol-reverse-engineering": {
+      "installedAt": "2026-10-12T17:00:23.766Z",
+      "skillFolderHash": "54459712f1873c743c564ba20334883fd80dcbb3",
+      "skillPath": "plugins/reverse-engineering/skills/protocol-reverse-engineering/SKILL.md",
+      "source": "wshobson/agents",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/wshobson/agents.git",
+      "updatedAt": "2026-10-12T17:00:23.766Z"
     },
     "rev-frida": {
+      "installedAt": "2026-10-12T17:00:33.382Z",
+      "skillFolderHash": "3be049cdea3aca1bf45e266f0bd23ada79e63ec2",
+      "skillPath": "skills/rev-frida/SKILL.md",
       "source": "p4nda0s/reverse-skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/p4nda0s/reverse-skills.git",
-      "skillPath": "skills/rev-frida/SKILL.md",
-      "skillFolderHash": "3be049cdea3aca1bf45e266f0bd23ada79e63ec2",
-      "installedAt": "2026-10-12T17:00:33.382Z",
       "updatedAt": "2026-10-12T17:00:33.382Z"
+    },
+    "technical-writing": {
+      "commit": "c49a83a23da9d0c91acaa9be218beeee1708e908",
+      "installedAt": "2026-12-15T20:50:54.234Z",
+      "skillFolderHash": "b1befecbc67dbcf6dfef7ed089d657a2f823223b",
+      "skillPath": "harness/pstack/claude-code/skills/technical-writing/SKILL.md",
+      "source": "cursor/plugins",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/cursor/plugins.git",
+      "updatedAt": "2026-12-15T20:50:54.234Z"
+    },
+    "vm-and-bytecode-reverse": {
+      "installedAt": "2026-10-12T17:00:30.812Z",
+      "skillFolderHash": "5ac00a7f21c5396b1065482d333f06e94e1dad60",
+      "skillPath": "skills/vm-and-bytecode-reverse/SKILL.md",
+      "source": "yaklang/hack-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/yaklang/hack-skills.git",
+      "updatedAt": "2026-10-12T17:00:30.812Z"
+    },
+    "wait-what": {
+      "commit": "4cf254eb8ad1036500595515332f8b3030c25cce",
+      "installedAt": "2026-12-15T20:50:48.588Z",
+      "pluginName": "mattpocock-skills",
+      "skillFolderHash": "c8b050e6b8c711be1a9008ceacb2126914f0763e",
+      "skillPath": "skills/productivity/wait-what/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/mattpocock/skills.git",
+      "updatedAt": "2026-12-15T20:50:48.588Z"
+    },
+    "wayfinder": {
+      "commit": "4cf254eb8ad1036500595515332f8b3030c25cce",
+      "installedAt": "2026-12-15T20:50:48.588Z",
+      "pluginName": "mattpocock-skills",
+      "skillFolderHash": "1ff04a2f61432554ac7cac676c0b01e682474dd6",
+      "skillPath": "skills/engineering/wayfinder/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/mattpocock/skills.git",
+      "updatedAt": "2026-12-15T20:50:48.588Z"
     }
   },
-  "dismissed": {}
+  "version": 3
 }
