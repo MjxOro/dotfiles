@@ -1,0 +1,109 @@
+{
+  "logoAnimation": "off",
+  "customModels": [
+    {
+      "model": "claude-opus-5-5",
+      "displayName": "Claude Opus 5.5 (hub)",
+      "baseUrl": "https://cliproxy.risktozero.sh",
+      "apiKey": "${CLIPROXY_API_KEY}",
+      "provider": "anthropic",
+      "maxOutputTokens": 128000
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "displayName": "Claude Sonnet 5.5 (hub)",
+      "baseUrl": "https://cliproxy.risktozero.sh",
+      "apiKey": "${CLIPROXY_API_KEY}",
+      "provider": "anthropic",
+      "maxOutputTokens": 128000
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "displayName": "Claude Haiku 5.5 (hub)",
+      "baseUrl": "https://cliproxy.risktozero.sh",
+      "apiKey": "${CLIPROXY_API_KEY}",
+      "provider": "anthropic",
+      "maxOutputTokens": 128000
+    },
+    {
+      "model": "agy/gemini-4-hydrogen",
+      "displayName": "Gemini 4 Hydrogen (agy)",
+      "baseUrl": "https://cliproxy.risktozero.sh",
+      "apiKey": "${CLIPROXY_API_KEY}",
+      "provider": "anthropic",
+      "maxOutputTokens": 65536
+    },
+    {
+      "model": "agy/gemini-4-neon",
+      "displayName": "Gemini 4 Neon (agy)",
+      "baseUrl": "https://cliproxy.risktozero.sh",
+      "apiKey": "${CLIPROXY_API_KEY}",
+      "provider": "anthropic",
+      "maxOutputTokens": 65536
+    },
+    {
+      "model": "agy/gemini-4-carbon",
+      "displayName": "Gemini 4 Carbon (agy)",
+      "baseUrl": "https://cliproxy.risktozero.sh",
+      "apiKey": "${CLIPROXY_API_KEY}",
+      "provider": "anthropic",
+      "maxOutputTokens": 65536
+    },
+    {
+      "model": "deepseek/deepseek-v4-pro",
+      "displayName": "DeepSeek V4 Pro (hub)",
+      "baseUrl": "https://cliproxy.risktozero.sh",
+      "apiKey": "${CLIPROXY_API_KEY}",
+      "provider": "anthropic",
+      "maxOutputTokens": 393216
+    },
+    {
+      "model": "deepseek/deepseek-v4.1-flash-ultrafast",
+      "displayName": "DeepSeek V4.1 Flash Ultrafast (hub)",
+      "baseUrl": "https://cliproxy.risktozero.sh",
+      "apiKey": "${CLIPROXY_API_KEY}",
+      "provider": "anthropic",
+      "maxOutputTokens": 65536
+    },
+    {
+      "model": "deepseek/deepseek-v4.1-flash-eco",
+      "displayName": "DeepSeek V4.1 Flash Eco (hub)",
+      "baseUrl": "https://cliproxy.risktozero.sh",
+      "apiKey": "${CLIPROXY_API_KEY}",
+      "provider": "anthropic",
+      "maxOutputTokens": 65536
+    },
+    {
+      "model": "deepseek/deepseek-flash",
+      "displayName": "DeepSeek Flash (hub)",
+      "baseUrl": "https://cliproxy.risktozero.sh",
+      "apiKey": "${CLIPROXY_API_KEY}",
+      "provider": "anthropic",
+      "maxOutputTokens": 384000
+    },
+    {
+      "model": "muse-wonder-1.0",
+      "displayName": "Muse Wonder 1.0 (hub)",
+      "baseUrl": "https://cliproxy.risktozero.sh",
+      "apiKey": "${CLIPROXY_API_KEY}",
+      "provider": "anthropic",
+      "maxOutputTokens": 131072
+    },
+    {
+      "model": "muse-spark-1.3",
+      "displayName": "Muse Spark 1.3 (hub)",
+      "baseUrl": "https://cliproxy.risktozero.sh",
+      "apiKey": "${CLIPROXY_API_KEY}",
+      "provider": "anthropic",
+      "maxOutputTokens": 131072
+    },
+    {
+      "model": "muse-ember-1.1",
+      "displayName": "Muse Ember 1.1 (hub)",
+      "baseUrl": "https://cliproxy.risktozero.sh",
+      "apiKey": "${CLIPROXY_API_KEY}",
+      "provider": "anthropic",
+      "maxOutputTokens": 524288
+    }
+  ]
+}

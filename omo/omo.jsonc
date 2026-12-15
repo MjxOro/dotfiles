@@ -1,0 +1,92 @@
+{
+  // Orchestrator (main session): Claude Opus 5.5 at high
+  "model_profiles": {
+    "opus-high": {
+      "display_name": "Opus 5.5 High",
+      "models": [
+        {
+          "model": "cliproxy/claude-opus-5-5",
+          "variant": "high"
+        }
+      ]
+    }
+  },
+  "model_profile": "opus-high",
+
+  // Subagents: every task category and builtin agent on Claude Haiku 5.5 at max
+  "categories": {
+    "quick": {
+      "model": "cliproxy/claude-haiku-5-5",
+      "reasoning": "max"
+    },
+    "writing": {
+      "model": "cliproxy/claude-haiku-5-5",
+      "reasoning": "max"
+    },
+    "artistry": {
+      "model": "cliproxy/claude-haiku-5-5",
+      "reasoning": "max"
+    },
+    "architect": {
+      "model": "cliproxy/claude-haiku-5-5",
+      "reasoning": "max"
+    },
+    "deep-low": {
+      "model": "cliproxy/claude-haiku-5-5",
+      "reasoning": "max"
+    },
+    "deep-high": {
+      "model": "cliproxy/claude-haiku-5-5",
+      "reasoning": "max"
+    },
+    "ultrabrain": {
+      "model": "cliproxy/claude-haiku-5-5",
+      "reasoning": "max"
+    },
+    "unspecified-low": {
+      "model": "cliproxy/claude-haiku-5-5",
+      "reasoning": "max"
+    },
+    "unspecified-high": {
+      "model": "cliproxy/claude-haiku-5-5",
+      "reasoning": "max"
+    },
+    "visual-engineering": {
+      "model": "cliproxy/claude-haiku-5-5",
+      "reasoning": "max"
+    }
+  },
+  "agents": {
+    "explore": {
+      "model": "cliproxy/claude-haiku-5-5",
+      "reasoning": "max"
+    },
+    "librarian": {
+      "model": "cliproxy/claude-haiku-5-5",
+      "reasoning": "max"
+    },
+    "plan-consultant": {
+      "model": "cliproxy/claude-haiku-5-5",
+      "reasoning": "max"
+    },
+    "plan-reviewer": {
+      "model": "cliproxy/claude-haiku-5-5",
+      "reasoning": "max"
+    },
+    "omo-native-code-reviewer": {
+      "model": "cliproxy/claude-haiku-5-5",
+      "reasoning": "max"
+    },
+    "omo-native-gate-reviewer": {
+      "model": "cliproxy/claude-haiku-5-5",
+      "reasoning": "max"
+    },
+    "omo-native-qa-executor": {
+      "model": "cliproxy/claude-haiku-5-5",
+      "reasoning": "max"
+    }
+  },
+  "_migrations": [
+    "2026-08-reasoning-unification"
+  ]
+}

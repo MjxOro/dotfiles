@@ -141,6 +141,34 @@ var packageRules = map[string]packageRule{
 			return []LinkSpec{
 				{"codex/config.toml", filepath.Join(dir, ".codex", "config.toml"), homePath(".codex", "config.toml")},
 				{"codex/agy.config.toml", filepath.Join(dir, ".codex", "agy.config.toml"), homePath(".codex", "agy.config.toml")},
+				{"codex/AGENTS.md", filepath.Join(filepath.Dir(dir), "agents", "rules", "go-scripts.md"), homePath(".codex", "AGENTS.md")},
+			}
+		},
+	},
+	"omo": {
+		// ~/.omo also holds auth, caches, logs, sessions, and runtimes, so only the tracked config files are linked.
+		links: func(dir string, _ Platform) []LinkSpec {
+			return []LinkSpec{
+				{"omo/omo.jsonc", filepath.Join(dir, "omo.jsonc"), homePath(".omo", "omo.jsonc")},
+				{"omo/agent/settings.json", filepath.Join(dir, "agent", "settings.json"), homePath(".omo", "agent", "settings.json")},
+				{"omo/agent/models.json", filepath.Join(dir, "agent", "models.json"), homePath(".omo", "agent", "models.json")},
+				{"omo/agent/AGENTS.md", filepath.Join(filepath.Dir(dir), "agents", "rules", "go-scripts.md"), homePath(".omo", "agent", "AGENTS.md")},
+			}
+		},
+	},
+	"opencode": {
+		// ~/.config/opencode also holds AGENTS.md, skills, themes, tui.json, and node_modules, so only opencode.json is linked.
+		links: func(dir string, _ Platform) []LinkSpec {
+			return []LinkSpec{
+				{"opencode/opencode.json", filepath.Join(dir, "opencode.json"), homePath(".config", "opencode", "opencode.json")},
+			}
+		},
+	},
+	"factory": {
+		// ~/.factory also holds sessions, cache, logs, droids, plugins, skills, and history.json, so only settings.json is linked.
+		links: func(dir string, _ Platform) []LinkSpec {
+			return []LinkSpec{
+				{"factory/settings.json", filepath.Join(dir, "settings.json"), homePath(".factory", "settings.json")},
 			}
 		},
 	},
