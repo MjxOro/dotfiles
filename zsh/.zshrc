@@ -20,8 +20,8 @@ elif [ -d /usr/local/bin ]; then
   export PATH="/usr/local/bin:/usr/local/sbin:$PATH"
 fi
 
-export PATH=/usr/local/cuda-12.3/bin${PATH:+:${PATH}}
-export LD_LIBRARY_PATH=/usr/local/cuda-12.3/lib64${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}
+[[ -d /usr/local/cuda-12.3/bin ]] && export PATH="/usr/local/cuda-12.3/bin${PATH:+:${PATH}}"
+[[ -d /usr/local/cuda-12.3/lib64 ]] && export LD_LIBRARY_PATH="/usr/local/cuda-12.3/lib64${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
 
 # Set name of the theme to load --- if set to "random", it will
 # load a random theme each time oh-my-zsh is loaded, in which case,
@@ -93,7 +93,7 @@ plugins=(
   git
 )
 
-source $ZSH/oh-my-zsh.sh
+[[ -r "$ZSH/oh-my-zsh.sh" ]] && source "$ZSH/oh-my-zsh.sh"
 
 # User configuration
 
@@ -124,9 +124,10 @@ source $ZSH/oh-my-zsh.sh
 # To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
 
 
-# Load seperated config files
-for conf in "$HOME/.config/zsh/"*.zsh; do
-  source "${conf}"
+# Load separated config files
+for conf in "$HOME/.config/zsh/"*.zsh(N); do
+  [[ "$conf" == *.example.zsh ]] && continue
+  [[ -r "$conf" ]] && source "${conf}"
 done
 unset conf
 
@@ -134,28 +135,40 @@ export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
 [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
 
-export PATH="$HOME/.yarn/bin:$HOME/.config/yarn/global/node_modules/.bin:$PATH"
-#Latexrun path
+[[ -d "$HOME/.config/yarn/global/node_modules/.bin" ]] && export PATH="$HOME/.config/yarn/global/node_modules/.bin:$PATH"
+[[ -d "$HOME/.yarn/bin" ]] && export PATH="$HOME/.yarn/bin:$PATH"
 
-export STARSHIP_CONFIG=~/.config/starship/starship.toml
-export PATH=$HOME/latexrun:$PATH
-eval "$(starship init zsh)"
-export PATH="/Library/TeX/texbin:$PATH"
-export PYENV_ROOT="$HOME/.pyenv"
-[[ -d $PYENV_ROOT/bin ]] && export PATH="$PYENV_ROOT/bin:$PATH"
-eval "$(pyenv init - zsh)"
-export PATH="$HOME/.cargo/bin:$PATH"
 export PATH="$HOME/.local/bin:$PATH"
+[ -r "$HOME/.local/bin/env" ] && . "$HOME/.local/bin/env"
+
+# Latexrun / TeX
+[[ -d "$HOME/latexrun" ]] && export PATH="$HOME/latexrun:$PATH"
+[[ -d /Library/TeX/texbin ]] && export PATH="/Library/TeX/texbin:$PATH"
+
+export STARSHIP_CONFIG="$HOME/.config/starship/starship.toml"
+if command -v starship &>/dev/null; then
+  eval "$(starship init zsh)"
+fi
+
+export PYENV_ROOT="$HOME/.pyenv"
+[[ -d "$PYENV_ROOT/bin" ]] && export PATH="$PYENV_ROOT/bin:$PATH"
+if command -v pyenv &>/dev/null; then
+  eval "$(pyenv init - zsh)"
+fi
+
+[[ -d "$HOME/.cargo/bin" ]] && export PATH="$HOME/.cargo/bin:$PATH"
 
 # Java (Homebrew OpenJDK)
-export PATH="/opt/homebrew/opt/openjdk/bin:$PATH"
+[[ -d /opt/homebrew/opt/openjdk/bin ]] && export PATH="/opt/homebrew/opt/openjdk/bin:$PATH"
 
 # Machine-specific paths belong in secrets.zsh
 
 # carapace - multi-shell completion
-export CARAPACE_BRIDGES='zsh,fish,bash,inshellisense'
-zstyle ':completion:*' format $'\e[2;37mCompleting %d\e[m'
-source <(carapace _carapace zsh)
+if command -v carapace &>/dev/null; then
+  export CARAPACE_BRIDGES='zsh,fish,bash,inshellisense'
+  zstyle ':completion:*' format $'\e[2;37mCompleting %d\e[m'
+  source <(carapace _carapace zsh)
+fi
 
 # eza - modern ls replacement
 if command -v eza &> /dev/null; then
@@ -169,6 +182,14 @@ fi
 # bun
 export BUN_INSTALL="$HOME/.bun"
 export PATH="$BUN_INSTALL/bin:$PATH"
+[ -s "$HOME/.bun/_bun" ] && source "$HOME/.bun/_bun"
 
 # kimi-code
-export PATH="$HOME/.kimi-code/bin:$PATH"
+if [[ -d "$HOME/.kimi-code/bin" ]]; then
+  export PATH="$HOME/.kimi-code/bin:$PATH"
+fi
+
+# opencode
+if [[ -d "$HOME/.opencode/bin" ]]; then
+  export PATH="$HOME/.opencode/bin:$PATH"
+fi

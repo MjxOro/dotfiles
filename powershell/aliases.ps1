@@ -33,7 +33,7 @@ function claudedev([string]$Provider) {
         }
         'mm' {
             @{
-                ANTHROPIC_BASE_URL = 'https://api.minimax.io/anthropic'; ANTHROPIC_AUTH_TOKEN = $env:MINIMX_API_KEY
+                ANTHROPIC_BASE_URL = 'https://api.minimax.io/anthropic'; ANTHROPIC_AUTH_TOKEN = $env:MINIMAX_API_KEY
                 ANTHROPIC_MODEL = 'MiniMax-M2'; ANTHROPIC_SMALL_FAST_MODEL = 'MiniMax-M2'; API_TIMEOUT_MS = '3000000'
             }
         }

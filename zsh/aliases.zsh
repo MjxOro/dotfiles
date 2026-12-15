@@ -41,7 +41,7 @@ claudedev() {
         ANTHROPIC_MODEL=kimi-k2-thinking ANTHROPIC_SMALL_FAST_MODEL=kimi-latest command claude
       ;;
     mm)
-      ANTHROPIC_BASE_URL="https://api.minimax.io/anthropic" ANTHROPIC_AUTH_TOKEN="$MINIMX_API_KEY" \
+      ANTHROPIC_BASE_URL="https://api.minimax.io/anthropic" ANTHROPIC_AUTH_TOKEN="$MINIMAX_API_KEY" \
         ANTHROPIC_MODEL=MiniMax-M2 ANTHROPIC_SMALL_FAST_MODEL=MiniMax-M2 API_TIMEOUT_MS=3000000 command claude
       ;;
     *)
