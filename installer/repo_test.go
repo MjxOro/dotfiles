@@ -47,7 +47,7 @@ func TestSkillsLiveInSharedStore(t *testing.T) {
 		if strings.HasPrefix(file, "agents/skills/") || slices.ContainsFunc(vendoredSkills, func(dir string) bool { return strings.HasPrefix(file, dir) }) {
 			continue
 		}
-		t.Errorf("%s: skills live in agents/skills/<name>/ so ./agents/sync-skills.sh links them into every agent", file)
+		t.Errorf("%s: skills live in agents/skills/<name>/ so ./install.sh -l -p agents links them into every agent", file)
 	}
 }
 

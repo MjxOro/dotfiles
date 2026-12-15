@@ -2,3 +2,4 @@
 # hooks and the commit-msg hook on Windows) fails on CRLF scripts.
 *.sh text eol=lf
 .githooks/* text eol=lf
+agents/bin/hub-agy text eol=lf

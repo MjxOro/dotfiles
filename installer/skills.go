@@ -18,8 +18,11 @@ func agentSkillDirs() []string {
 	for _, agent := range []struct{ home, skills string }{
 		{homePath(".claude"), homePath(".claude", "skills")},
 		{homePath(".codex"), homePath(".codex", "skills")},
-		{homePath(".kimi-code"), homePath(".kimi", "skills")},
+		{homePath(".kimi-code"), homePath(".kimi-code", "skills")},
+		{homePath(".kimi"), homePath(".kimi", "skills")},
 		{homePath(".omp"), homePath(".omp", "agent", "skills")},
+		{homePath(".factory"), homePath(".factory", "skills")},
+		{homePath(".config", "opencode"), homePath(".config", "opencode", "skills")},
 	} {
 		if exists(agent.home) {
 			dirs = append(dirs, agent.skills)
@@ -49,6 +52,16 @@ func syncSkills(store string, agentDirs []string, log func(string)) error {
 			return err
 		}
 		for _, entry := range entries {
+			if strings.HasPrefix(entry.Name(), ".") {
+				link := filepath.Join(agentDir, entry.Name())
+				if pointsAt(link, filepath.Join(store, entry.Name())) {
+					if err := os.Remove(link); err != nil {
+						return err
+					}
+					log("pruned hidden store link " + link)
+				}
+				continue
+			}
 			if isSkillEntry(entry) {
 				if err := adoptOrLink(store, agentDir, entry.Name(), log); err != nil {
 					return err
@@ -60,6 +73,9 @@ func syncSkills(store string, agentDirs []string, log func(string)) error {
 			return err
 		}
 		for _, entry := range entries {
+			if strings.HasPrefix(entry.Name(), ".") {
+				continue
+			}
 			if !entry.IsDir() && !strings.HasSuffix(entry.Name(), ".md") {
 				continue
 			}
@@ -82,7 +98,7 @@ func unsyncSkills(store string, agentDirs []string, log func(string)) error {
 		}
 		for _, entry := range entries {
 			link := filepath.Join(agentDir, entry.Name())
-			if isSkillEntry(entry) && pointsAt(link, filepath.Join(store, entry.Name())) {
+			if pointsAt(link, filepath.Join(store, entry.Name())) {
 				if err := os.Remove(link); err != nil {
 					return err
 				}
@@ -94,6 +110,9 @@ func unsyncSkills(store string, agentDirs []string, log func(string)) error {
 }
 
 func isSkillEntry(entry fs.DirEntry) bool {
+	if strings.HasPrefix(entry.Name(), ".") {
+		return false
+	}
 	return entry.IsDir() || entry.Type()&fs.ModeSymlink != 0 || strings.HasSuffix(entry.Name(), ".md")
 }
 
