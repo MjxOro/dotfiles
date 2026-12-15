@@ -21,3 +21,5 @@ agent/*.db.lock
 agent/*.db.sync.lock
 agent/codex-client-version.json
 debug/
+browser-relay/
+credential-key.lock

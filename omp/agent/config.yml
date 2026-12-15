@@ -9,20 +9,13 @@ modelRoles:
   vision: cliproxy/claude-sonnet-5-5:low
   smol: zhipu-coding-plan/glm-5.3:max
   commit: cliproxy/claude-haiku-5-5:low
-  default: cliproxy/claude-opus-5-5
+  default: cliproxy/agy/gemini-4-neon:xhigh
   # Per-call model grants for pstack review panels (see ~/.omp/pstack/models.md).
   pstack_gemini: cliproxy/agy/gemini-4-hydrogen:xhigh
   pstack_deepseek: cliproxy/deepseek/deepseek-v4-pro:high
-# One picker entry per model family; the reasoning level comes from the thinking level, not from extra ids.
-# The hub already lists one id per family. Every modelRoles value and agent model must stay inside this scope.
-enabledModels:
-  - cliproxy/*
-  - cliproxy/deepseek/*
-  - cliproxy/agy/*
-  - cliproxy/vercel/*
-  - cliproxy/vercel/*/*
-  - antigravity-cli/*
-  - zhipu-coding-plan/glm-5.3
+# Omit enabledModels intentionally: OMP 19.6.0's post-refresh scopedModels check uses
+# routedModelsAreEqual, which skips refreshing int/tps metadata onto custom-provider models
+# after background refresh, leaving Int blank and the Frontier chart empty.
 # OpenRouter's key (zsh/secrets.zsh) is for other tools; its 300+ pay-per-token models stay out of omp.
 disabledProviders:
   - openrouter
@@ -44,7 +37,17 @@ statusLine:
   preset: default
   separator: pipe
 display:
-  showTokenUsage: true
+  usage:
+    items:
+      - turn.time
+      - turn.tokens
+      - turn.cost
+      - request.stamp
+      - request.input
+      - request.output
+      - request.cache
+      - request.ttft
+      - request.rate
 symbolPreset: nerd
 setupVersion: 3
 composer:
