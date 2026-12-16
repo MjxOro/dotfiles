@@ -540,6 +540,15 @@ var tools = []Tool{
 		Installed: cmdInstalled("omp"),
 	},
 	{
+		ID: "rea", Label: "REA (Reverse Engineer Anything)", Hint: "MCP server + CLI; requires Node 22/24+", Group: "AI agents",
+		Needs: []string{"nvm"},
+		Custom: map[OS]Installer{
+			anyUnix: reaInstallUnix,
+			Windows: reaInstallWindows,
+		},
+		Installed: succeeds("rea", "--version"),
+	},
+	{
 		ID: "playwright", Label: "Playwright + browsers", Hint: "~500 MB of browsers", Group: "Extras",
 		OptIn:     func(Platform) bool { return true },
 		Needs:     []string{"bun"},
@@ -576,6 +585,53 @@ func ompInstall(ctx *JobContext, _ Platform) error {
 	}
 	// Bun blocks dependency postinstall scripts; onnxruntime-node needs its native binding.
 	_ = ctx.Run("bun", "pm", "-g", "trust", "onnxruntime-node", "protobufjs")
+	return nil
+}
+
+// reaInstallUnix installs rea-agents globally with Node (preferring nvm's default LTS over older
+// distro Node), pins ~/.local/bin/rea to that Node binary so MCP clients work outside interactive
+// shells, and registers Claude Code (~/.claude.json is machine-local runtime state).
+func reaInstallUnix(ctx *JobContext, _ Platform) error {
+	ctx.Status("npm install -g rea-agents")
+	script := `set -e
+if [ -s "$HOME/.nvm/nvm.sh" ]; then
+  export NVM_DIR="$HOME/.nvm"
+  . "$NVM_DIR/nvm.sh"
+fi
+node_bin="$(command -v node)"
+npm_bin="$(command -v npm)"
+if [ -z "$node_bin" ] || [ -z "$npm_bin" ]; then
+  echo "REA requires Node.js 22.23.4+ or 24.22.1+ with npm (select the nvm tool or install Node first)" >&2
+  exit 1
+fi
+"$npm_bin" install --global --allow-scripts=frida rea-agents@latest
+rea_bin="$(dirname "$node_bin")/rea"
+mkdir -p "$HOME/.local/bin"
+cat > "$HOME/.local/bin/rea" <<EOF
+#!/usr/bin/env sh
+exec "$node_bin" "$rea_bin" "\$@"
+EOF
+chmod +x "$HOME/.local/bin/rea"
+if command -v claude >/dev/null 2>&1; then
+  "$HOME/.local/bin/rea" mcp add --agent claude-code --command "rea mcp" || true
+fi
+if command -v amp >/dev/null 2>&1; then
+  "$HOME/.local/bin/rea" mcp add --agent amp --command "rea mcp" || true
+fi`
+	return ctx.Sh(script, nil)
+}
+
+func reaInstallWindows(ctx *JobContext, _ Platform) error {
+	ctx.Status("npm install -g rea-agents")
+	if err := ctx.Run("npm", "install", "--global", "--allow-scripts=frida", "rea-agents@latest"); err != nil {
+		return err
+	}
+	if has("claude") {
+		_ = ctx.Run("rea", "mcp", "add", "--agent", "claude-code", "--command", "rea mcp")
+	}
+	if has("amp") {
+		_ = ctx.Run("rea", "mcp", "add", "--agent", "amp", "--command", "rea mcp")
+	}
 	return nil
 }
 

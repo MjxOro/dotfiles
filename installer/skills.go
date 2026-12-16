@@ -21,8 +21,10 @@ func agentSkillDirs() []string {
 		{homePath(".kimi-code"), homePath(".kimi-code", "skills")},
 		{homePath(".kimi"), homePath(".kimi", "skills")},
 		{homePath(".omp"), homePath(".omp", "agent", "skills")},
+		{homePath(".omo"), homePath(".omo", "agent", "skills")},
 		{homePath(".factory"), homePath(".factory", "skills")},
 		{homePath(".config", "opencode"), homePath(".config", "opencode", "skills")},
+		{homePath(".gemini", "config"), homePath(".gemini", "config", "skills")},
 	} {
 		if exists(agent.home) {
 			dirs = append(dirs, agent.skills)

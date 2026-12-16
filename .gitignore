@@ -43,6 +43,7 @@ tt.*
 *.bak
 *.bak.*
 *.bak-*
+*.rea.backup
 *~
 .#*
 

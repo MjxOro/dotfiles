@@ -153,5 +153,11 @@
         }
       }
     }
+  },
+  "mcp": {
+    "rea": {
+      "type": "local",
+      "command": ["rea", "mcp"]
+    }
   }
 }

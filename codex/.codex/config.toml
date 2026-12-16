@@ -31,3 +31,9 @@ base_url = "https://cliproxy.risktozero.sh/v1"
 wire_api = "responses"
 env_key = "CLIPROXY_API_KEY"
 requires_openai_auth = false
+
+[mcp_servers.rea]
+command = "rea"
+args = ["mcp"]
+startup_timeout_sec = 30
+tool_timeout_sec = 450

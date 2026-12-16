@@ -152,6 +152,7 @@ var packageRules = map[string]packageRule{
 				{"omo/omo.jsonc", filepath.Join(dir, "omo.jsonc"), homePath(".omo", "omo.jsonc")},
 				{"omo/agent/settings.json", filepath.Join(dir, "agent", "settings.json"), homePath(".omo", "agent", "settings.json")},
 				{"omo/agent/models.json", filepath.Join(dir, "agent", "models.json"), homePath(".omo", "agent", "models.json")},
+				{"omo/agent/mcp.json", filepath.Join(dir, "agent", "mcp.json"), homePath(".omo", "agent", "mcp.json")},
 				{"omo/agent/AGENTS.md", filepath.Join(filepath.Dir(dir), "agents", "rules", "go-scripts.md"), homePath(".omo", "agent", "AGENTS.md")},
 			}
 		},
@@ -165,10 +166,27 @@ var packageRules = map[string]packageRule{
 		},
 	},
 	"factory": {
-		// ~/.factory also holds sessions, cache, logs, droids, plugins, skills, and history.json, so only settings.json is linked.
+		// ~/.factory also holds sessions, cache, logs, droids, plugins, skills, and history.json, so only tracked config files are linked.
 		links: func(dir string, _ Platform) []LinkSpec {
 			return []LinkSpec{
 				{"factory/settings.json", filepath.Join(dir, "settings.json"), homePath(".factory", "settings.json")},
+				{"factory/mcp.json", filepath.Join(dir, "mcp.json"), homePath(".factory", "mcp.json")},
+			}
+		},
+	},
+	"antigravity": {
+		// ~/.gemini/config also holds projects, personal config, and skills, so only mcp_config.json is linked.
+		links: func(dir string, _ Platform) []LinkSpec {
+			return []LinkSpec{
+				{"antigravity/mcp_config.json", filepath.Join(dir, "mcp_config.json"), homePath(".gemini", "config", "mcp_config.json")},
+			}
+		},
+	},
+	"kimi": {
+		// ~/.kimi-code also holds auth, sessions, and local state, so only mcp.json is linked.
+		links: func(dir string, _ Platform) []LinkSpec {
+			return []LinkSpec{
+				{"kimi/mcp.json", filepath.Join(dir, "mcp.json"), homePath(".kimi-code", "mcp.json")},
 			}
 		},
 	},

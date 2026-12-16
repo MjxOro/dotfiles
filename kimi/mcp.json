@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "rea": {
+      "command": "rea",
+      "args": ["mcp"],
+      "startupTimeoutMs": 30000,
+      "toolTimeoutMs": 450000
+    }
+  }
+}
