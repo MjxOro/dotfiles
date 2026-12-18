@@ -36,6 +36,15 @@ retry:
   enabled: true
   maxRetries: 3
   baseDelayMs: 1500
+  modelFallback: true
+  fallbackOn: any
+  rateLimitWalksChain: true
+  fallbackRevertPolicy: cooldown-expiry
+  fallbackChains:
+    cliproxy/fireworks/deepseek-v4.1-flash-ultrafast:
+      - cliproxy/openrouter/deepseek-v4.1-flash-ultrafast
+      - cliproxy/deepseek/deepseek-v4.1-flash-ultrafast
+      - cliproxy/fireworks/deepseek-v4.1-flash
 features:
   unexpectedStopDetection: true
 # Omit enabledModels intentionally: OMP 19.6.0's post-refresh scopedModels check uses
