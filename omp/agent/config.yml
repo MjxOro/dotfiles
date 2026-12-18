@@ -2,17 +2,42 @@ theme:
   dark: poimandres-terminal
   light: light
 modelRoles:
-  plan: cliproxy/claude-opus-5-5:high
-  slow: cliproxy/claude-opus-5-5:xhigh
+  default: cliproxy/fireworks/deepseek-v4.1-flash-ultrafast:max
+  plan: cliproxy/agy/gemini-4-neon:xhigh
+  slow: cliproxy/claude-opus-5-5:high
+  review: cliproxy/agy/gemini-4-neon:high
   designer: cliproxy/claude-opus-5-5:high
-  task: cliproxy/claude-sonnet-5-5:low
-  vision: cliproxy/claude-sonnet-5-5:low
-  smol: zhipu-coding-plan/glm-5.3:max
+  task: cliproxy/fireworks/deepseek-v4.1-flash-ultrafast:high
+  vision: cliproxy/agy/gemini-4-neon:high
+  smol: cliproxy/fireworks/deepseek-v4.1-flash-ultrafast:low
   commit: cliproxy/claude-haiku-5-5:low
-  default: cliproxy/agy/gemini-4-neon:xhigh
   # Per-call model grants for pstack review panels (see ~/.omp/pstack/models.md).
   pstack_gemini: cliproxy/agy/gemini-4-hydrogen:xhigh
   pstack_deepseek: cliproxy/deepseek/deepseek-v4-pro:high
+defaultThinkingLevel: max
+includeModelInPrompt: false
+providers:
+  cacheRetention: long
+  cacheWarming: idle
+  cacheWarmingStrategy: keepalive
+  anthropic:
+    cacheKeepalive: true
+compaction:
+  enabled: true
+  midTurnEnabled: false
+  thresholdPercent: 90
+  keepRecentTokens: 28000
+advisor:
+  enabled: false
+prewalk:
+  enabled: false
+  auto: off
+retry:
+  enabled: true
+  maxRetries: 3
+  baseDelayMs: 1500
+features:
+  unexpectedStopDetection: true
 # Omit enabledModels intentionally: OMP 19.6.0's post-refresh scopedModels check uses
 # routedModelsAreEqual, which skips refreshing int/tps metadata onto custom-provider models
 # after background refresh, leaving Int blank and the Frontier chart empty.
@@ -22,6 +47,8 @@ disabledProviders:
 task:
   agentModelOverrides: {}
   disabledAgents: []
+  autoParallel: "on"
+  maxConcurrency: 4
   # pstack: per-role models, one nested generation, isolated workers that return branches.
   perCallModel: "on"
   maxRecursionDepth: 2
@@ -37,6 +64,7 @@ statusLine:
   preset: default
   separator: pipe
 display:
+  cacheMissMarker: true
   usage:
     items:
       - turn.time
