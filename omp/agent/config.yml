@@ -2,7 +2,7 @@ theme:
   dark: poimandres-terminal
   light: light
 modelRoles:
-  default: cliproxy/fireworks/deepseek-v4.1-flash-ultrafast:max
+  default: cliproxy/fireworks/deepseek-v4.1-flash-ultrafast:high
   plan: cliproxy/agy/gemini-4-neon:xhigh
   slow: cliproxy/claude-opus-5-5:high
   review: cliproxy/agy/gemini-4-neon:high
@@ -14,7 +14,7 @@ modelRoles:
   # Per-call model grants for pstack review panels (see ~/.omp/pstack/models.md).
   pstack_gemini: cliproxy/agy/gemini-4-hydrogen:xhigh
   pstack_deepseek: cliproxy/deepseek/deepseek-v4-pro:high
-defaultThinkingLevel: max
+defaultThinkingLevel: high
 includeModelInPrompt: false
 providers:
   cacheRetention: long
