@@ -100,7 +100,7 @@ const STRONG_ACTION_RE =
   /\b(fix|implement|build|create|add|refactor|update|change|write|edit|debug|migrate|setup|set up|configure|install|deploy|redesign|convert|optimize|remove|delete|rename|patch|wire|enable|disable|make sure|switch|upgrade|downgrade|scaffold|generate|rewrite|integrate|verify|prove|model)\b/i;
 
 const BUG_REPORT_RE =
-  /\b(still says|doesn't work|does not work|not working|broken|fails|failing|crashes|crash|never loads|race|deadlock|double[- ]charge|corrupt|leak|panic|bug)\b/i;
+  /\b(still says|doesn'?t work|does not work|not working|not letting|not getting|no codes?|can'?t|cannot|won'?t|isn'?t working|aren'?t working|unable to|failing to|stopped working|broken|fails|failing|crashes|crash|never loads|race|deadlock|double[- ]charge|corrupt|leak|panic|bug)\b/i;
 
 const QUESTION_START_RE =
   /^\s*(what|who|where|when|why|how|which|does|do|did|is|are|was|were|can|could|should|would|will|explain|tell me|show me|list|summarize|analyze|compare|check if)\b/i;
@@ -116,7 +116,7 @@ function shouldPromptUseArchitect(promptText: string): boolean {
   const hasStrongAction = STRONG_ACTION_RE.test(clean);
   const hasBugReport = BUG_REPORT_RE.test(clean);
   const looksLikeQuestion = QUESTION_START_RE.test(clean) || clean.endsWith("?");
-  if (looksLikeQuestion && !hasStrongAction) return false;
+  if (looksLikeQuestion && !hasStrongAction && !hasBugReport) return false;
   if (clean.length < 24 && !hasStrongAction && !hasBugReport && !/[./\\`]/.test(clean)) {
     return false;
   }
