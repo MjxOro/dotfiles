@@ -152,7 +152,19 @@ function resolveAgyBinary(): string {
   for (const c of candidates) {
     if (fs.existsSync(c)) return c;
   }
-  return "agy";
+  return "";
+}
+
+function resolveOmpBinary(): string {
+  const candidates = [
+    process.env.OMP_BIN?.trim() || "",
+    path.join(os.homedir(), ".bun/bin/omp"),
+    "/home/mjxoro/.bun/bin/omp",
+  ].filter(Boolean);
+  for (const c of candidates) {
+    if (fs.existsSync(c)) return c;
+  }
+  return "omp";
 }
 
 function resolveTlcBinary(): string {
@@ -336,21 +348,40 @@ function runAgyArchitect(
 ): Promise<AgyRunResult> {
   return new Promise((resolve) => {
     const t0 = Date.now();
-    const bin = resolveAgyBinary();
-    const args = [
-      "--model",
-      opts.model.replace(/^cliproxy\//, "").replace(/^agy\//, ""),
-      "--effort",
-      opts.effort,
-      "--dangerously-skip-permissions",
-      "--disable-slash-commands",
-      "--output-format",
-      "json",
-    ];
-    if (opts.conversationId) {
-      args.push("--conversation", opts.conversationId);
+    const agyBin = resolveAgyBinary();
+    const modelBase = opts.model.replace(/^cliproxy\//, "").replace(/^agy\//, "");
+
+    let bin: string;
+    let args: string[];
+    if (agyBin) {
+      bin = agyBin;
+      args = [
+        "--model",
+        modelBase,
+        "--effort",
+        opts.effort,
+        "--dangerously-skip-permissions",
+        "--disable-slash-commands",
+        "--output-format",
+        "json",
+      ];
+      if (opts.conversationId) {
+        args.push("--conversation", opts.conversationId);
+      }
+      args.push("-p", prompt);
+    } else {
+      // Portable fallback for hosts without local `agy` (e.g. macmini): invoke Gemini 4 Neon via cliproxy hub in OMP.
+      bin = resolveOmpBinary();
+      args = [
+        "--model",
+        `cliproxy/agy/${modelBase}:${opts.effort}`,
+        "--print",
+        "--no-session",
+        "--allow-home",
+        "--auto-approve",
+        prompt,
+      ];
     }
-    args.push("-p", prompt);
 
     // Always use real user HOME for agy auth credentials even inside omp-bench temp sandboxes.
     const realHome = fs.existsSync("/home/mjxoro/.gemini") ? "/home/mjxoro" : os.homedir();
@@ -360,6 +391,7 @@ function runAgyArchitect(
       ),
       HOME: realHome,
       PATH: buildRichPath(),
+      NEON_VERIFY_ENABLED: "0", // prevent recursive architect invocation in child OMP runs
     };
 
     const child = spawn(bin, args, {
