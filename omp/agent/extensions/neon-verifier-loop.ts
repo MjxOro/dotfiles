@@ -8,13 +8,14 @@
  *      - Instructs DeepSeek (sticky main thread, full native OMP tools, 95%+ KV cache) to invoke
  *        the `neon_architect` tool FIRST on non-trivial coding/stateful tasks.
  *
- *   2. `neon_architect` Tool (runs Gemini 4 Neon via persistent `agy` CLI with FULL repo tools + TLC):
+ *   2. `neon_architect` Tool (runs Gemini 4 Neon at xhigh through the OMP harness via the hub
+ *      by default, falling back to `cliproxy/agy/gemini-helium`; both with FULL repo tools + TLC):
  *      - `mode="plan_and_oracle"`: Neon inspects the real repo, authors + model-checks a TLA+ spec
  *        (`*.tla` + `*.cfg` via `tlc`) for stateful/concurrent/payment/auth flows, writes failing
  *        executable tests (`*_test.go`, `*.test.mjs`, etc.) translating the invariants into code,
  *        and outputs a crisp <=6-step Execution Plan + locked `oracle_files` & `verify_commands`.
  *      - `mode="revise_oracle"` / `"unblock"` / `"visual_qa"`: Resumes Neon's EXACT persistent
- *        `agy --conversation <id>` session (warm prompt cache!) side-by-side whenever DeepSeek
+ *        OMP `--resume <session-id>` session (warm prompt cache!) side-by-side whenever DeepSeek
  *        hits a spec conflict, stalls on a hard failure, or needs visual screenshot QA.
  *
  *   3. Anti-Reward-Hacking Guard (`tool_call`):
@@ -33,7 +34,7 @@
  */
 
 import { execFileSync, spawn } from "node:child_process";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -87,14 +88,22 @@ interface AgyRunResult {
   response: string;
   durationSec: number;
   error?: string;
+  modelUsed?: string;
+  usedFallback?: boolean;
 }
 
-const DEFAULT_NEON_MODEL = "gemini-4-neon";
-const DEFAULT_ARCHITECT_EFFORT = "medium";
+const DEFAULT_NEON_MODEL = "cliproxy/agy/gemini-4-neon";
+const DEFAULT_FALLBACK_NEON_MODEL = "cliproxy/agy/gemini-helium";
+const DEFAULT_ARCHITECT_EFFORT = "xhigh";
+const DEFAULT_EXECUTOR_MODEL = "cliproxy/deepseek/deepseek-v4.1-flash-ultrafast";
+const DEFAULT_EXECUTOR_THINKING = "low";
 const DEFAULT_TLA_POLICY: "auto" | "always" | "never" = "auto";
 const MAX_GATE_LOOPS = 4;
 const AGY_TIMEOUT_MS = 300_000; // 5 minutes — real tool-using Neon planning + TLC + test authoring
-const GATE_CMD_BUDGET_MS = 24_000; // safely below OMP's 30s EXTENSION_HANDLER_TIMEOUT_MS
+// Leave headroom under OMP's 30s EXTENSION_HANDLER_TIMEOUT_MS for the hash check and
+// for slow commands (a warm `go build` takes ~11s; classify misses can push it further).
+const GATE_CMD_BUDGET_MS = 27_000;
+const GATE_MIN_CMD_MS = 10_000;
 
 const STRONG_ACTION_RE =
   /\b(fix|implement|build|create|add|refactor|update|change|write|edit|debug|migrate|setup|set up|configure|install|deploy|redesign|convert|optimize|remove|delete|rename|patch|wire|enable|disable|make sure|switch|upgrade|downgrade|scaffold|generate|rewrite|integrate|verify|prove|model)\b/i;
@@ -109,6 +118,19 @@ const STATEFUL_HINT_RE =
   /\b(concurren|race|mutex|lock|deadlock|state machine|idempoten|payment|ledger|transfer|split|settlement|balance|rsvp|waitlist|capacity|quota|rate[- ]?limit|nonce|handshake|handoff|passkey|oauth|auth|token|retry|queue|worker|distributed|transaction|atomic|tla\+?|invariant|protocol)\b/i;
 
 const EDIT_TOOL_NAMES = new Set(["edit", "write", "ast_edit", "apply_patch", "delete"]);
+const PRE_ARCHITECT_BLOCKED_TOOLS: Record<string, true> = {
+  edit: true,
+  write: true,
+  ast_edit: true,
+  apply_patch: true,
+  delete: true,
+  bash: true,
+  eval: true,
+  task: true,
+  shell: true,
+  python: true,
+  notebook_edit: true,
+};
 
 function shouldPromptUseArchitect(promptText: string): boolean {
   const clean = promptText.trim();
@@ -141,18 +163,6 @@ function buildRichPath(): string {
     process.env.PATH || "/usr/local/bin:/usr/bin:/bin",
   ];
   return [...new Set(parts.filter(Boolean))].join(":");
-}
-
-function resolveAgyBinary(): string {
-  const candidates = [
-    process.env.AGY_BIN?.trim() || "",
-    path.join(os.homedir(), ".local/bin/agy"),
-    "/home/mjxoro/.local/bin/agy",
-  ].filter(Boolean);
-  for (const c of candidates) {
-    if (fs.existsSync(c)) return c;
-  }
-  return "";
 }
 
 function resolveOmpBinary(): string {
@@ -308,8 +318,8 @@ function loadTraceFile(filePath: string): RouterTraceFile {
   }
   return {
     active_tier: "T1",
-    active_model: "cliproxy/fireworks/deepseek-v4.1-flash-ultrafast",
-    active_thinking: "high",
+    active_model: DEFAULT_EXECUTOR_MODEL,
+    active_thinking: DEFAULT_EXECUTOR_THINKING,
     last_turn_ts: 0,
     cached_context_tokens: 0,
     decisions: [],
@@ -325,6 +335,61 @@ function saveTraceFile(filePath: string, trace: RouterTraceFile): void {
   }
 }
 
+export interface RLEventRecord {
+  type: string;
+  session_id?: string;
+  cwd?: string;
+  model?: string;
+  fallback_model?: string;
+  used_fallback?: boolean;
+  mode?: string;
+  effort?: string;
+  tla_used?: boolean;
+  loop?: number;
+  max_loops?: number;
+  passed_checks?: number;
+  failed_checks?: number;
+  tampered_files?: number;
+  locked_files_count?: number;
+  verify_commands_count?: number;
+  duration_ms?: number;
+  ok?: boolean;
+  error?: string;
+  summary?: string;
+}
+
+export function resolveRlEventsPath(env: Record<string, string | undefined> = process.env): string {
+  const explicit = env.OMP_RL_EVENTS_PATH?.trim();
+  if (explicit) return explicit;
+  return path.join(os.homedir(), ".omp", "rl", "events.jsonl");
+}
+
+export function appendRlEvent(
+  event: RLEventRecord,
+  opts?: { eventsPath?: string; env?: Record<string, string | undefined> }
+): void {
+  try {
+    const target = opts?.eventsPath?.trim() || resolveRlEventsPath(opts?.env || process.env);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    const record = { ts: Date.now(), ...event };
+    fs.appendFileSync(target, JSON.stringify(record) + "\n", "utf8");
+  } catch {
+    // Fail-safe: RL telemetry must never break a session.
+  }
+}
+
+function resolveSessionId(ctx: any): string {
+  try {
+    if (typeof ctx?.sessionManager?.getSessionId === "function") {
+      const id = ctx.sessionManager.getSessionId();
+      if (id) return String(id);
+    }
+  } catch {
+    // ignore
+  }
+  return String(ctx?.sessionId || ctx?.session?.id || "");
+}
+
 function notifyUI(ctx: any, message: string, type: "info" | "warning" | "error" = "info"): void {
   try {
     if (ctx?.hasUI && typeof ctx?.ui?.notify === "function") {
@@ -333,6 +398,70 @@ function notifyUI(ctx: any, message: string, type: "info" | "warning" | "error" 
   } catch {
     // ignore
   }
+}
+
+interface OmpMessage {
+  role?: unknown;
+  content?: unknown;
+  stopReason?: unknown;
+  errorMessage?: unknown;
+}
+
+function assistantText(message: OmpMessage | undefined): string {
+  if (!message || !Array.isArray(message.content)) return "";
+  const parts: string[] = [];
+  for (const part of message.content) {
+    if (typeof part === "object" && part !== null && "type" in part && part.type === "text" && "text" in part && typeof part.text === "string") {
+      parts.push(part.text);
+    }
+  }
+  return parts.join("\n").trim();
+}
+
+function parseOmpJsonResult(stdout: string, sessionId: string): { response: string; conversationId: string; aborted: boolean; error?: string } {
+  let conversationId = sessionId;
+  let response = "";
+  let aborted = false;
+  let lastError = "";
+  for (const line of stdout.split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith("{")) continue;
+    const ev = (() => {
+      try {
+        return JSON.parse(trimmed) as unknown;
+      } catch {
+        return undefined;
+      }
+    })();
+    if (typeof ev !== "object" || ev === null || !("type" in ev)) continue;
+    if (ev.type === "session" && "id" in ev && typeof ev.id === "string") {
+      conversationId = ev.id;
+      continue;
+    }
+    if (ev.type === "message_end" && "message" in ev) {
+      const message = ev.message as OmpMessage | undefined;
+      if (message?.role !== "assistant") continue;
+      const text = assistantText(message);
+      if (message.stopReason === "aborted" || message.errorMessage) {
+        aborted = message.stopReason === "aborted";
+        lastError = String(message.errorMessage || lastError || "aborted");
+      } else if (text) {
+        response = text;
+      }
+      continue;
+    }
+    if (ev.type === "agent_end" && "messages" in ev && Array.isArray(ev.messages)) {
+      const messages = ev.messages as OmpMessage[];
+      const last = [...messages].reverse().find((m) => m?.role === "assistant");
+      const text = assistantText(last);
+      if (text && !response) response = text;
+      if (last && (last.stopReason === "aborted" || last.errorMessage)) {
+        aborted = last.stopReason === "aborted";
+        lastError = String(last.errorMessage || lastError || "aborted");
+      }
+    }
+  }
+  return { response, conversationId, aborted, error: lastError || undefined };
 }
 
 function runAgyArchitect(
@@ -348,42 +477,26 @@ function runAgyArchitect(
 ): Promise<AgyRunResult> {
   return new Promise((resolve) => {
     const t0 = Date.now();
-    const agyBin = resolveAgyBinary();
-    const modelBase = opts.model.replace(/^cliproxy\//, "").replace(/^agy\//, "");
+    const bin = resolveOmpBinary();
+    const sessionId = (opts.conversationId || randomUUID()).toLowerCase();
+    const model = opts.model.startsWith("cliproxy/") ? opts.model : `cliproxy/${opts.model}`;
+    const effort = opts.effort?.trim() || DEFAULT_ARCHITECT_EFFORT;
+    const args = [
+      "--mode",
+      "json",
+      "--model",
+      model,
+      "--thinking",
+      effort,
+      "--print",
+      opts.conversationId ? "--resume" : "--session-id",
+      sessionId,
+      "--allow-home",
+      "--auto-approve",
+      prompt,
+    ];
 
-    let bin: string;
-    let args: string[];
-    if (agyBin) {
-      bin = agyBin;
-      args = [
-        "--model",
-        modelBase,
-        "--effort",
-        opts.effort,
-        "--dangerously-skip-permissions",
-        "--disable-slash-commands",
-        "--output-format",
-        "json",
-      ];
-      if (opts.conversationId) {
-        args.push("--conversation", opts.conversationId);
-      }
-      args.push("-p", prompt);
-    } else {
-      // Portable fallback for hosts without local `agy` (e.g. macmini): invoke Gemini 4 Neon via cliproxy hub in OMP.
-      bin = resolveOmpBinary();
-      args = [
-        "--model",
-        `cliproxy/agy/${modelBase}:${opts.effort}`,
-        "--print",
-        "--no-session",
-        "--allow-home",
-        "--auto-approve",
-        prompt,
-      ];
-    }
-
-    // Always use real user HOME for agy auth credentials even inside omp-bench temp sandboxes.
+    // Always use real user HOME for credentials even inside omp-bench temp sandboxes.
     const realHome = fs.existsSync("/home/mjxoro/.gemini") ? "/home/mjxoro" : os.homedir();
     const env: Record<string, string> = {
       ...Object.fromEntries(
@@ -466,36 +579,18 @@ function runAgyArchitect(
 
     child.on("close", (code) => {
       const durationSec = (Date.now() - t0) / 1000;
-      const trimmed = stdout.trim();
-      // agy --output-format json prints a single JSON object (possibly preceded by stderr warnings)
-      const jsonStart = trimmed.lastIndexOf('{"conversation_id"');
-      if (jsonStart >= 0) {
-        try {
-          const parsed = JSON.parse(trimmed.slice(jsonStart));
-          const respText = String(parsed.response || "").trim();
-          const ok = parsed.status === "SUCCESS" && respText.length > 0;
-          finish({
-            ok,
-            conversationId: typeof parsed.conversation_id === "string" ? parsed.conversation_id : undefined,
-            response: respText,
-            durationSec: Number(parsed.duration_seconds) || durationSec,
-            error: ok ? undefined : `status=${parsed.status || code}`,
-          });
-          return;
-        } catch {
-          // fall through to raw text
-        }
-      }
-      if (code === 0 && trimmed) {
-        finish({ ok: true, response: trimmed, durationSec });
-      } else {
-        finish({
-          ok: false,
-          response: trimmed,
-          durationSec,
-          error: `exit_${code}: ${truncateText(stderr || trimmed, 240)}`,
-        });
-      }
+      const parsed = parseOmpJsonResult(stdout, sessionId);
+      const ok = code === 0 && !parsed.aborted && parsed.response.length > 0;
+      finish({
+        ok,
+        conversationId: parsed.conversationId,
+        response: parsed.response || stdout.trim(),
+        durationSec,
+        error: ok
+          ? undefined
+          : parsed.error || `exit_${code}: ${truncateText(stderr || stdout || "no output", 240)}`,
+        modelUsed: model,
+      });
     });
   });
 }
@@ -558,6 +653,7 @@ function extractEditedPathsFromToolInput(toolName: string, input: any): string[]
 
 export default function neonArchitectOracleExtension(pi: ExtensionAPI) {
   const neonModel = readEnv("NEON_ARCHITECT_MODEL", readEnv("NEON_VERIFY_MODEL", DEFAULT_NEON_MODEL));
+  const fallbackModel = readEnv("NEON_ARCHITECT_FALLBACK_MODEL", DEFAULT_FALLBACK_NEON_MODEL);
   let enabled = readEnv("NEON_VERIFY_ENABLED", "1") !== "0";
   let architectEffort = readEnv("NEON_ARCHITECT_EFFORT", DEFAULT_ARCHITECT_EFFORT);
   let tlaPolicy: "auto" | "always" | "never" = ((): "auto" | "always" | "never" => {
@@ -566,6 +662,8 @@ export default function neonArchitectOracleExtension(pi: ExtensionAPI) {
   })();
 
   let currentPrompt = "";
+  let architectRequiredThisPrompt = false;
+  let architectCalledThisPrompt = false;
   let neonConversationId: string | undefined;
   let lockedOracleFiles = new Map<string, string>(); // normalized relPath -> sha256
   let verifyCommands: string[] = [];
@@ -579,8 +677,8 @@ export default function neonArchitectOracleExtension(pi: ExtensionAPI) {
     const explicit = process.env.JEV_ROUTER_STATE_FILE?.trim();
     if (!explicit) return;
     const trace = loadTraceFile(explicit);
-    trace.active_model = "cliproxy/fireworks/deepseek-v4.1-flash-ultrafast";
-    trace.active_thinking = readEnv("DEEPSEEK_THINKING_LABEL", "high");
+    trace.active_model = DEFAULT_EXECUTOR_MODEL;
+    trace.active_thinking = readEnv("DEEPSEEK_THINKING_LABEL", DEFAULT_EXECUTOR_THINKING);
     trace.cached_context_tokens = Math.max(trace.cached_context_tokens, lastWarmCacheTokens);
     trace.last_turn_ts = Date.now();
     trace.decisions.push(decision);
@@ -594,6 +692,8 @@ export default function neonArchitectOracleExtension(pi: ExtensionAPI) {
     oracleSummary = "";
     failedGateLoops = 0;
     neonConversationId = undefined;
+    architectRequiredThisPrompt = false;
+    architectCalledThisPrompt = false;
   }
 
   // Interactive slash command
@@ -608,7 +708,7 @@ export default function neonArchitectOracleExtension(pi: ExtensionAPI) {
           enabled = true;
           notifyUI(
             ctx,
-            `Neon TLA+/Oracle Architect ON (${neonModel}:${architectEffort}, tla=${tlaPolicy})`,
+            `Neon TLA+/Oracle Architect ON (${neonModel}:${architectEffort}, fallback ${fallbackModel}, tla=${tlaPolicy})`,
             "info"
           );
         } else if (sub === "off") {
@@ -639,7 +739,7 @@ export default function neonArchitectOracleExtension(pi: ExtensionAPI) {
           const tlcAvail = resolveTlcBinary() ? "tlc=ready" : "tlc=missing";
           notifyUI(
             ctx,
-            `Neon TLA+/Oracle: ${enabled ? "ON" : "OFF"} · model=${neonModel}:${architectEffort} · tla=${tlaPolicy} (${tlcAvail}) · locked=${lockedOracleFiles.size} files · checks=${verifyCommands.length}`,
+            `Neon TLA+/Oracle: ${enabled ? "ON" : "OFF"} · model=${neonModel}:${architectEffort} (fallback ${fallbackModel}) · tla=${tlaPolicy} (${tlcAvail}) · locked=${lockedOracleFiles.size} files · checks=${verifyCommands.length}`,
             "info"
           );
         }
@@ -647,7 +747,7 @@ export default function neonArchitectOracleExtension(pi: ExtensionAPI) {
     });
   }
 
-  // Register the first-class `neon_architect` tool powered by real tool-using Gemini 4 Neon (`agy`)!
+  // Register the first-class `neon_architect` tool powered by real tool-using Gemini 4 Neon (OMP harness via the hub Ultra plan, agy fallback).
   if (typeof pi.registerTool === "function" && pi.zod) {
     const z = pi.zod;
     pi.registerTool({
@@ -655,6 +755,7 @@ export default function neonArchitectOracleExtension(pi: ExtensionAPI) {
       label: "Neon Architect & TLA+ Oracle",
       description:
         "Invoke Gemini 4 Neon (frontier architect with full local repo tools and TLC TLA+ model checker) side-by-side. " +
+        `Primary model: ${neonModel} at ${architectEffort} via the OMP harness; falls back to ${fallbackModel} at the same effort on failure. ` +
         "Use mode='plan_and_oracle' BEFORE implementing non-trivial features/bugfixes/stateful logic so Neon explores the repo, " +
         "writes & model-checks a TLA+ spec when stateful/concurrent/payment/auth invariants apply, writes failing executable tests, " +
         "and locks the verification oracle. Use mode='revise_oracle' if a locked oracle test/spec has a genuine bug, mode='unblock' " +
@@ -690,6 +791,7 @@ export default function neonArchitectOracleExtension(pi: ExtensionAPI) {
         ctx: any
       ) {
         const cwd = String(ctx?.cwd || process.cwd());
+        architectCalledThisPrompt = true;
         const mode = params.mode || "plan_and_oracle";
         const effectiveTla = tlaPolicy !== "auto" ? tlaPolicy : params.use_tla || "auto";
         const tlcBin = resolveTlcBinary();
@@ -704,7 +806,7 @@ export default function neonArchitectOracleExtension(pi: ExtensionAPI) {
             (effectiveTla === "auto" && STATEFUL_HINT_RE.test(`${currentPrompt}\n${params.task}`)));
 
         const beforeHashes = snapshotWorkspaceHashes(cwd);
-        const eff = mode === "plan_and_oracle" ? architectEffort : architectEffort === "xhigh" ? "high" : "medium";
+        const eff = architectEffort;
 
         notifyUI(
           ctx,
@@ -782,11 +884,44 @@ export default function neonArchitectOracleExtension(pi: ExtensionAPI) {
           ].join("\n");
         }
 
-        const res = await runAgyArchitect(cwd, agyPrompt, {
-          model: neonModel,
+        const runOpts = {
           effort: eff,
           conversationId: mode === "plan_and_oracle" ? undefined : neonConversationId,
           signal,
+        };
+        let res = await runAgyArchitect(cwd, agyPrompt, { model: neonModel, ...runOpts });
+        if (!res.ok && fallbackModel && fallbackModel !== neonModel && !String(res.error || "").includes("aborted")) {
+          notifyUI(
+            ctx,
+            `Neon Architect primary (${neonModel}:${eff}) failed (${res.error || "unknown"}) — falling back to ${fallbackModel}:${eff}`,
+            "warning"
+          );
+          const fallbackRes = await runAgyArchitect(cwd, agyPrompt, {
+            model: fallbackModel,
+            ...runOpts,
+          });
+          if (fallbackRes.ok) {
+            res = { ...fallbackRes, modelUsed: fallbackRes.modelUsed || fallbackModel, usedFallback: true };
+          } else {
+            res = fallbackRes;
+          }
+        }
+
+        appendRlEvent({
+          type: "architect_run",
+          session_id: resolveSessionId(ctx),
+          cwd,
+          model: res.modelUsed || neonModel,
+          fallback_model: res.usedFallback ? fallbackModel : undefined,
+          used_fallback: Boolean(res.usedFallback),
+          mode,
+          effort: eff,
+          tla_used: Boolean(shouldSuggestTla),
+          ok: Boolean(res.ok),
+          duration_ms: Math.round(res.durationSec * 1000),
+          error: res.ok ? undefined : res.error,
+          locked_files_count: lockedOracleFiles.size,
+          verify_commands_count: verifyCommands.length,
         });
 
         if (!res.ok) {
@@ -862,15 +997,15 @@ export default function neonArchitectOracleExtension(pi: ExtensionAPI) {
           confidence: 0.96,
           cache_strategy: "sticky",
           decision: "initial_route",
-          prev_model: `agy/${neonModel}`,
-          selected_model: "cliproxy/fireworks/deepseek-v4.1-flash-ultrafast",
+          prev_model: res.modelUsed || neonModel,
+          selected_model: "cliproxy/deepseek/deepseek-v4.1-flash-ultrafast",
           warm_cache_tokens: lastWarmCacheTokens,
-          reason: `Neon (${neonModel}:${eff}) ${mode} in ${res.durationSec.toFixed(1)}s: locked ${lockedOracleFiles.size} oracle file(s), ${verifyCommands.length} deterministic check(s)${tlaUsedThisTask ? " [TLA+ TLC verified]" : ""}`,
+          reason: `Neon (${res.modelUsed || neonModel}:${eff}${res.usedFallback ? " fallback" : ""}) ${mode} in ${res.durationSec.toFixed(1)}s: locked ${lockedOracleFiles.size} oracle file(s), ${verifyCommands.length} deterministic check(s)${tlaUsedThisTask ? " [TLA+ TLC verified]" : ""}`,
         });
 
         notifyUI(
           ctx,
-          `Neon Architect (${mode}) done in ${res.durationSec.toFixed(1)}s · locked ${lockedOracleFiles.size} file(s) · ${verifyCommands.length} check(s)${tlaUsedThisTask ? " · TLA+ OK" : ""}`,
+          `Neon Architect (${mode}) done in ${res.durationSec.toFixed(1)}s (${res.modelUsed || neonModel}:${eff}${res.usedFallback ? " fallback" : ""}) · locked ${lockedOracleFiles.size} file(s) · ${verifyCommands.length} check(s)${tlaUsedThisTask ? " · TLA+ OK" : ""}`,
           "info"
         );
 
@@ -912,21 +1047,50 @@ export default function neonArchitectOracleExtension(pi: ExtensionAPI) {
     if (est > lastWarmCacheTokens) lastWarmCacheTokens = est;
   });
 
-  // Anti-Reward-Hacking Guard: block DeepSeek from editing Neon's locked oracle files!
+  // Frontier gate + anti-reward-hacking guard.
   pi.on("tool_call", (ev: any, ctx: any) => {
     if (!enabled) return;
     if (ctx?.agent && ctx.agent.kind !== "main") return;
-    if (lockedOracleFiles.size === 0) return;
 
     const toolName = String(ev?.toolName || "").toLowerCase();
-    if (!EDIT_TOOL_NAMES.has(toolName)) return;
-
     const cwd = String(ctx?.cwd || process.cwd());
+
+    // Deterministic pre-architect hard gate: block mutating, shell, eval, and subagent tools
+    // until neon_architect has been consulted for this prompt. Read-only tools stay allowed.
+    if (architectRequiredThisPrompt && !architectCalledThisPrompt) {
+      if (!Object.hasOwn(PRE_ARCHITECT_BLOCKED_TOOLS, toolName)) return;
+      appendRlEvent({
+        type: "architect_skipped_blocked",
+        session_id: resolveSessionId(ctx),
+        cwd,
+        model: String(ctx?.model?.id || ctx?.model?.name || ""),
+        summary: `blocked ${toolName} until neon_architect runs`,
+        locked_files_count: lockedOracleFiles.size,
+      });
+      notifyUI(ctx, `Blocked ${toolName}: call neon_architect first`, "warning");
+      return {
+        block: true,
+        reason:
+          'FRONTIER ARCHITECT REQUIRED: call `neon_architect(mode="plan_and_oracle", task="...")` FIRST before editing files or running shell/eval/subagent tools for this task, ' +
+          "then follow its plan and locked oracle files. edit/write/bash/eval/task are blocked until Neon has been consulted for this prompt (only read-only tools are allowed beforehand).",
+      };
+    }
+
+    if (!EDIT_TOOL_NAMES.has(toolName)) return;
+    if (lockedOracleFiles.size === 0) return;
     const targets = extractEditedPathsFromToolInput(toolName, ev?.input);
     for (const raw of targets) {
       const rel = normalizeRelPath(cwd, raw);
       if (lockedOracleFiles.has(rel)) {
         notifyUI(ctx, `Blocked edit to Neon-locked oracle file: ${rel}`, "warning");
+        appendRlEvent({
+          type: "oracle_edit_blocked",
+          session_id: resolveSessionId(ctx),
+          cwd,
+          model: String(ctx?.model?.id || ctx?.model?.name || ""),
+          summary: `blocked edit to ${rel}`,
+          locked_files_count: lockedOracleFiles.size,
+        });
         return {
           block: true,
           reason:
@@ -950,11 +1114,14 @@ export default function neonArchitectOracleExtension(pi: ExtensionAPI) {
     currentPrompt = promptText;
     // Fresh user prompt starts a fresh oracle lock lifecycle
     clearOracleLock();
+    architectRequiredThisPrompt = false;
+    architectCalledThisPrompt = false;
 
     if (!shouldPromptUseArchitect(promptText)) {
       return;
     }
 
+    architectRequiredThisPrompt = true;
     promptCounter++;
     const statefulHint = STATEFUL_HINT_RE.test(promptText);
 
@@ -963,11 +1130,11 @@ export default function neonArchitectOracleExtension(pi: ExtensionAPI) {
         customType: "neon-architect-protocol",
         display: false,
         content: [
-          "[SIDE-BY-SIDE FRONTIER PROTOCOL: NEON ARCHITECT + DEEPSEEK EXECUTOR]",
-          "You have the `neon_architect` tool backed by Gemini 4 Neon (full repo tools + TLC TLA+ model checker).",
-          "1. For any non-trivial feature, bugfix, architecture, concurrency, auth, payment, or multi-file task, call `neon_architect(mode=\"plan_and_oracle\", task=...)` FIRST before editing code" +
-            (statefulHint ? " (this task looks stateful/concurrent — pass `use_tla=\"auto\"` so Neon writes & TLC-verifies TLA+ invariants + failing tests!)." : "."),
-          "   (Skip `neon_architect` ONLY for trivial 1-line typo/copy tweaks.)",
+          `[SIDE-BY-SIDE FRONTIER PROTOCOL: NEON ARCHITECT (${architectEffort}) + DEEPSEEK EXECUTOR (${readEnv("DEEPSEEK_THINKING_LABEL", DEFAULT_EXECUTOR_THINKING)})]`,
+          `You have the \`neon_architect\` tool backed by Gemini 4 Neon at ${architectEffort} effort (frontier model with full repo tools + TLC TLA+ model checker); you execute at ${readEnv("DEEPSEEK_THINKING_LABEL", DEFAULT_EXECUTOR_THINKING)} reasoning for fast, cheap loops.`,
+          "1. MANDATORY FIRST ACTION: call `neon_architect(mode=\"plan_and_oracle\", task=...)` as your FIRST tool call, before bash/read/edit — it inspects the repo itself." +
+            (statefulHint ? " (this task looks stateful/concurrent — pass `use_tla=\"auto\"` so Neon writes & TLC-verifies TLA+ invariants + failing tests!)" : ""),
+          "   edit/write/bash/eval/task are hard-blocked until `neon_architect` has been invoked for this prompt (only read-only tools work beforehand; only a trivial 1-line typo/copy tweak may skip it).",
           "2. Obey Neon's plan strictly. Do NOT edit locked oracle files (`*.tla`, `*.cfg`, Neon's tests) — fix the implementation instead.",
           "3. Keep reasoning concise and action-oriented; use `read`/`grep`/`edit` directly and batch shell checks.",
           "4. If Neon's oracle has a genuine spec bug, call `neon_architect(mode=\"revise_oracle\", ...)`. If stuck after 2-3 failing test passes, call `neon_architect(mode=\"unblock\", ...)`.",
@@ -997,6 +1164,18 @@ export default function neonArchitectOracleExtension(pi: ExtensionAPI) {
     if (tampered.length > 0) {
       failedGateLoops++;
       notifyUI(ctx, `Oracle Integrity FAIL: ${tampered.length} locked file(s) tampered`, "error");
+      appendRlEvent({
+        type: "oracle_gate_fail",
+        session_id: resolveSessionId(ctx),
+        cwd,
+        model: String(ctx?.model?.id || ctx?.model?.name || ""),
+        loop: failedGateLoops,
+        max_loops: MAX_GATE_LOOPS,
+        failed_checks: tampered.length,
+        tampered_files: tampered.length,
+        passed_checks: 0,
+        ok: false,
+      });
       const msg = [
         `[DETERMINISTIC ORACLE INTEGRITY FAILED (Attempt ${failedGateLoops}/${MAX_GATE_LOOPS})]`,
         "The following Neon-authored oracle file(s) were modified or deleted outside `neon_architect`:",
@@ -1015,10 +1194,22 @@ export default function neonArchitectOracleExtension(pi: ExtensionAPI) {
     // 2. Deterministic Execution of Locked Verification Commands (`tlc`, `go test -race`, `npm test`, etc.)
     if (verifyCommands.length === 0) {
       notifyUI(ctx, `Neon Oracle Gate PASS (${lockedOracleFiles.size} locked file(s) intact)`, "info");
+      appendRlEvent({
+        type: "oracle_gate_pass",
+        session_id: resolveSessionId(ctx),
+        cwd,
+        model: String(ctx?.model?.id || ctx?.model?.name || ""),
+        passed_checks: 0,
+        failed_checks: 0,
+        locked_files_count: lockedOracleFiles.size,
+        ok: true,
+      });
       return;
     }
 
-    const perCmdTimeout = Math.max(5_000, Math.floor(GATE_CMD_BUDGET_MS / verifyCommands.length));
+    // Give each command the remaining gate budget instead of dividing it: a warm
+    // `go build` alone takes ~11s and the old 24s/2 split timed out under load.
+    const perCmdTimeout = GATE_CMD_BUDGET_MS;
     const failures: { cmd: string; exitCode: number; output: string }[] = [];
     const passed: string[] = [];
     const t0 = Date.now();
@@ -1047,6 +1238,18 @@ export default function neonArchitectOracleExtension(pi: ExtensionAPI) {
         `Neon Oracle Gate PASS: ${passed.length}/${verifyCommands.length} deterministic check(s) green (${elapsed}s) · ${lockedOracleFiles.size} oracle file(s) intact`,
         "info"
       );
+      appendRlEvent({
+        type: "oracle_gate_pass",
+        session_id: resolveSessionId(ctx),
+        cwd,
+        model: String(ctx?.model?.id || ctx?.model?.name || ""),
+        passed_checks: passed.length,
+        failed_checks: 0,
+        locked_files_count: lockedOracleFiles.size,
+        verify_commands_count: verifyCommands.length,
+        duration_ms: Date.now() - t0,
+        ok: true,
+      });
       recordTrace({
         prompt_index: pIdx,
         prompt_preview: `Deterministic Oracle Gate PASS (${passed.length}/${verifyCommands.length})`,
@@ -1055,7 +1258,7 @@ export default function neonArchitectOracleExtension(pi: ExtensionAPI) {
         confidence: 1.0,
         cache_strategy: "sticky",
         decision: "kept_warm_cache",
-        selected_model: "cliproxy/fireworks/deepseek-v4.1-flash-ultrafast",
+        selected_model: "cliproxy/deepseek/deepseek-v4.1-flash-ultrafast",
         warm_cache_tokens: lastWarmCacheTokens,
         reason: `Deterministic Oracle Gate PASSED in ${elapsed}s (${passed.join("; ")}) — ${lockedOracleFiles.size} locked oracle file(s) verified intact`,
       });
@@ -1068,6 +1271,20 @@ export default function neonArchitectOracleExtension(pi: ExtensionAPI) {
       `Neon Oracle Gate FAIL (${failures.length}/${verifyCommands.length} failed · loop ${failedGateLoops}/${MAX_GATE_LOOPS})`,
       "warning"
     );
+    appendRlEvent({
+      type: "oracle_gate_fail",
+      session_id: resolveSessionId(ctx),
+      cwd,
+      model: String(ctx?.model?.id || ctx?.model?.name || ""),
+      loop: failedGateLoops,
+      max_loops: MAX_GATE_LOOPS,
+      passed_checks: passed.length,
+      failed_checks: failures.length,
+      locked_files_count: lockedOracleFiles.size,
+      verify_commands_count: verifyCommands.length,
+      duration_ms: Date.now() - t0,
+      ok: false,
+    });
 
     recordTrace({
       prompt_index: pIdx,
@@ -1077,7 +1294,7 @@ export default function neonArchitectOracleExtension(pi: ExtensionAPI) {
       confidence: 1.0,
       cache_strategy: "sticky",
       decision: "ratchet_up",
-      selected_model: "cliproxy/fireworks/deepseek-v4.1-flash-ultrafast",
+      selected_model: "cliproxy/deepseek/deepseek-v4.1-flash-ultrafast",
       warm_cache_tokens: lastWarmCacheTokens,
       reason: `Deterministic Oracle Gate BLOCKED (${failures.map((f) => `${f.cmd} exit=${f.exitCode}`).join("; ")})`,
     });
