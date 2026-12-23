@@ -177,7 +177,7 @@ async function discoverHub(key: string | undefined, refresh = false): Promise<Hu
 	}
 	try {
 		const res = await hubFetch(refresh ? "/v1/agy?refresh=1" : "/v1/agy", key, {
-			signal: AbortSignal.timeout(3000),
+			signal: AbortSignal.timeout(15_000),
 		});
 		const info = (await res.json()) as HubInfo;
 		if (info.available && info.signed_in) {
@@ -448,9 +448,12 @@ export default function (pi: ExtensionAPI) {
 
 			const task = params.task?.trim() ?? "";
 			if (!task) throw new Error("task is required for action 'talk'");
+			// AGY_PLAN_MODEL turns this tool into a planner: fixed model, read-only plan mode, no upload, no local run.
+			const planModel = process.env.AGY_PLAN_MODEL?.trim();
+			const mode = planModel ? "plan" : params.mode;
 
 			if (hubReady && key && info) {
-				const model = params.model?.trim() || info.default_model || DEFAULT_MODEL;
+				const model = planModel || params.model?.trim() || info.default_model || DEFAULT_MODEL;
 				const offered = info.models?.find(m => m.id === model)?.efforts;
 				const effort = clamp(params.effort ?? fromThinking(pi.getThinkingLevel()), offered);
 				const sid = (params.session ?? params.conversation ?? "").trim();
@@ -463,17 +466,17 @@ export default function (pi: ExtensionAPI) {
 				let outcome: { session: HubSessionSummary; turn: HubTurnRecord };
 				if (sid) {
 					const body: Record<string, unknown> = { prompt: task, model, effort };
-					if (params.mode) body.mode = params.mode;
+					if (mode) body.mode = mode;
 					outcome = await streamHubTurn(`/v1/agy/sessions/${sid}/turns`, body, key, signal, onUpdate);
 				} else {
 					const same = isSameHost(info.host);
 					const useHostCwd = same && params.sync !== true;
 					const repoRoot = useHostCwd ? null : await gitToplevel(ctx.cwd);
-					const shouldSync = !useHostCwd && (params.sync === true || (params.sync !== false && repoRoot !== null));
+					const shouldSync = !planModel && !useHostCwd && (params.sync === true || (params.sync !== false && repoRoot !== null));
 
 					if (shouldSync) {
 						const createBody: Record<string, unknown> = { model, effort };
-						if (params.mode) createBody.mode = params.mode;
+						if (mode) createBody.mode = mode;
 						if (params.title) createBody.title = params.title;
 						const createRes = await hubFetch("/v1/agy/sessions", key, {
 							method: "POST",
@@ -485,12 +488,12 @@ export default function (pi: ExtensionAPI) {
 						onUpdate?.({ content: [{ type: "text", text: `syncing workspace to hub agy session ${session.id}…` }] });
 						await uploadWorkspace(session.id, repoRoot ?? ctx.cwd, key, signal);
 						const turnBody: Record<string, unknown> = { prompt: task, model, effort };
-						if (params.mode) turnBody.mode = params.mode;
+						if (mode) turnBody.mode = mode;
 						outcome = await streamHubTurn(`/v1/agy/sessions/${session.id}/turns`, turnBody, key, signal, onUpdate);
 					} else {
 						const createBody: Record<string, unknown> = { prompt: task, model, effort };
 						if (useHostCwd) createBody.cwd = ctx.cwd;
-						if (params.mode) createBody.mode = params.mode;
+						if (mode) createBody.mode = mode;
 						if (params.title) createBody.title = params.title;
 						outcome = await streamHubTurn("/v1/agy/sessions", createBody, key, signal, onUpdate);
 					}
@@ -521,8 +524,8 @@ export default function (pi: ExtensionAPI) {
 				};
 			}
 
-			if (process.env.AGY_MODE === "hub") {
-				throw new Error(`hub agy is unavailable at ${hubBaseUrl()}/v1/agy (AGY_MODE=hub disables local fallback)`);
+			if (process.env.AGY_MODE === "hub" || planModel) {
+				throw new Error(`hub agy is unavailable at ${hubBaseUrl()}/v1/agy (${planModel ? "AGY_PLAN_MODEL" : "AGY_MODE=hub"} disables local fallback)`);
 			}
 
 			const model = params.model?.trim() || DEFAULT_MODEL;
@@ -531,7 +534,7 @@ export default function (pi: ExtensionAPI) {
 			onUpdate?.({ content: [{ type: "text", text: `agy ${model} (${effort}) working locally…` }], details: { backend: "local", model, effort } });
 
 			const args = [AGY, "--model", model, "--effort", effort, "--dangerously-skip-permissions", "--output-format", "json"];
-			if (params.mode) args.push("--mode", params.mode);
+			if (mode) args.push("--mode", mode);
 			if (conv) args.push("--conversation", conv);
 			args.push("-p", task);
 			const proc = Bun.spawn(args, { cwd: ctx.cwd, stdin: "ignore", stdout: "pipe", stderr: "pipe", signal });
