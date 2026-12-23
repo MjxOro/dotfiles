@@ -13,87 +13,224 @@ providers:
     # the hub would round up a level. Efforts are the ones agy offers per model.
     # cost: list prices in USD per 1M tokens, for session cost display.
     modelOverrides:
-      claude-opus-5-5:
+      claude-opus-5-6:
+        name: "Sub Claude · Opus 5.6"
+        contextWindow: 1000000
+        maxTokens: 128000
+        input: [text, image]
+        thinking: { mode: anthropic-adaptive, efforts: [low, medium, high, xhigh, max], defaultLevel: low }
         cost: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 }
+      claude-opus-5-5:
+        name: "Sub Claude · Opus 5.5"
+        cost: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 }
+      claude-sonnet-5-6:
+        name: "Sub Claude · Sonnet 5.6"
+        cost: { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 }
       claude-sonnet-5-5:
+        name: "Sub Claude · Sonnet 5.5"
         cost: { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 }
       claude-haiku-5-5:
+        name: "Sub Claude · Haiku 5.5"
         cost: { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 }
       claude-fable-5-2:
+        name: "Sub Claude · Fable 5.2"
         cost: { input: 8, output: 40, cacheRead: 0.2, cacheWrite: 10 }
+      agy/gemini-helium:
+        name: "Sub agy · Gemini Helium"
+        thinking: { mode: anthropic-adaptive, efforts: [minimal, low, medium, high, xhigh] }
+        cost: { input: 1.5, output: 7.5, cacheRead: 0.075, cacheWrite: 0 }
       agy/gemini-4-hydrogen:
+        name: "Sub agy · Gemini 4 Hydrogen"
         thinking: { mode: anthropic-adaptive, efforts: [low, medium, high, xhigh] }
         cost: { input: 1.5, output: 7.5, cacheRead: 0.075, cacheWrite: 0 }
       agy/gemini-4-neon:
+        name: "Sub agy · Gemini 4 Neon"
         thinking: { mode: anthropic-adaptive, efforts: [low, medium, high, xhigh] }
         cost: { input: 3, output: 15, cacheRead: 0.15, cacheWrite: 0 }
       agy/gemini-4-carbon:
+        name: "Sub agy · Gemini 4 Carbon"
         thinking: { mode: anthropic-adaptive, efforts: [low, medium, high] }
         cost: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 0 }
       agy/claude-opus-5-5:
+        name: "Sub agy · Opus 5.5"
         thinking: { mode: anthropic-adaptive, efforts: [low, medium, high] }
         cost: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 }
       agy/claude-sonnet-5-5:
+        name: "Sub agy · Sonnet 5.5"
         thinking: { mode: anthropic-adaptive, efforts: [low, medium, high] }
         cost: { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 }
       agy/gemini-pro-orchestrator:
+        name: "Sub agy · Orchestrator"
         cost: { input: 3, output: 15, cacheRead: 0.15, cacheWrite: 0 }
       agy/gemini-pro-orchestrator-argon:
+        name: "Sub agy · Orchestrator Argon"
         cost: { input: 3, output: 15, cacheRead: 0.15, cacheWrite: 0 }
       agy/gemini-pro-orchestrator-neon:
+        name: "Sub agy · Orchestrator Neon"
         cost: { input: 3, output: 15, cacheRead: 0.15, cacheWrite: 0 }
+      # Google AI Ultra plan via the hub's google-ai-ultra OAuth login (one sign-in on the hub,
+      # used by every machine). The hub exposes the plan's models under gemini-ultra-omp/*
+      # aliases (kept distinct from agy/*, which runs through the host's Antigravity CLI
+      # sign-in). OMP's openai-models-list discovery reads the effort ladder from /v1/models
+      # metadata; these overrides pin the Anthropic adaptive-thinking mode and list prices for
+      # session cost display.
+      gemini-ultra-omp/helium:
+        name: "Sub Ultra · Gemini Helium"
+        thinking: { mode: anthropic-adaptive, efforts: [minimal, low, medium, high, xhigh] }
+        cost: { input: 1.5, output: 7.5, cacheRead: 0.075, cacheWrite: 0 }
+      gemini-ultra-omp/hydrogen:
+        name: "Sub Ultra · Gemini 4 Hydrogen"
+        thinking: { mode: anthropic-adaptive, efforts: [low, medium, high, xhigh] }
+        cost: { input: 1.5, output: 7.5, cacheRead: 0.075, cacheWrite: 0 }
+      gemini-ultra-omp/neon:
+        name: "Sub Ultra · Gemini 4 Neon"
+        thinking: { mode: anthropic-adaptive, efforts: [low, medium, high, xhigh] }
+        cost: { input: 3, output: 15, cacheRead: 0.15, cacheWrite: 0 }
+      gemini-ultra-omp/carbon:
+        name: "Sub Ultra · Gemini 4 Carbon"
+        thinking: { mode: anthropic-adaptive, efforts: [low, medium, high] }
+        cost: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 0 }
+      gemini-ultra-omp/3.5-flash-lite:
+        name: "Sub Ultra · Gemini 3.5 Flash-Lite"
+        thinking: { mode: anthropic-adaptive, efforts: [minimal, low, medium, high], requiresEffort: true }
+        cost: { input: 0.3, output: 2.5, cacheRead: 0.03, cacheWrite: 0 }
       # OpenGateway DeepSeek models on the hub also auto-supply live versioned display names, context limits, modalities, and list pricing via /v1/models.
       deepseek/deepseek-v4-pro:
+        name: "PAYG OpenGW · V4 Pro"
         cost: { input: 1.32, output: 3.96, cacheRead: 0.044, cacheWrite: 0 }
       deepseek/deepseek-v4-flash:
+        name: "PAYG OpenGW · V4 Flash"
         cost: { input: 0.44, output: 1.32, cacheRead: 0.014, cacheWrite: 0 }
       deepseek/deepseek-v4.1-flash-ultrafast:
+        name: "PAYG OpenGW · V4.1 Flash Ultrafast"
         cost: { input: 0.3, output: 1.2, cacheRead: 0.006, cacheWrite: 0 }
       deepseek/deepseek-v4.1-flash-eco:
+        name: "PAYG OpenGW · V4.1 Flash Eco"
         cost: { input: 0.3, output: 1.2, cacheRead: 0.006, cacheWrite: 0 }
       deepseek/deepseek-flash:
+        name: "PAYG OpenGW · DeepSeek Flash"
         cost: { input: 0.15, output: 0.6, cacheRead: 0.003, cacheWrite: 0 }
       # Meta Muse models via api-keys.meta on the hub (https://api.meta.ai/v1).
       muse-ember-1.0:
+        name: "PAYG Meta · Ember 1.0"
         thinking: { mode: anthropic-adaptive, efforts: [low, medium, high, xhigh] }
         cost: { input: 0.1, output: 0.5, cacheRead: 0.004, cacheWrite: 0 }
       muse-ember-1.1:
+        name: "PAYG Meta · Ember 1.1"
         thinking: { mode: anthropic-adaptive, efforts: [low, medium, high, xhigh] }
         cost: { input: 0.07, output: 0.35, cacheRead: 0.002, cacheWrite: 0 }
       muse-wonder-1.0:
+        name: "PAYG Meta · Wonder 1.0"
         thinking: { mode: anthropic-adaptive, efforts: [low, medium, high, xhigh] }
         cost: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 0 }
       muse-wonder-1.0-contributor:
+        name: "PAYG Meta · Wonder 1.0 Contrib"
         thinking: { mode: anthropic-adaptive, efforts: [low, medium, high, xhigh] }
         cost: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 0 }
       muse-wonder-full-1.0:
+        name: "PAYG Meta · WonderFull 1.0"
         thinking: { mode: anthropic-adaptive, efforts: [low, medium, high, xhigh] }
         cost: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 0 }
       muse-wonder-full-1.0-contributor:
+        name: "PAYG Meta · WonderFull 1.0 Contrib"
         thinking: { mode: anthropic-adaptive, efforts: [low, medium, high, xhigh] }
         cost: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 0 }
       muse-spark-1.3:
+        name: "PAYG Meta · Spark 1.3"
         thinking: { mode: anthropic-adaptive, efforts: [low, medium, high, xhigh] }
         cost: { input: 1.25, output: 4.25, cacheRead: 0.15, cacheWrite: 0 }
       muse-spark-1.3-contributor:
+        name: "PAYG Meta · Spark 1.3 Contrib"
         thinking: { mode: anthropic-adaptive, efforts: [low, medium, high, xhigh] }
         cost: { input: 0.1, output: 0.2, cacheRead: 0.002, cacheWrite: 0 }
       muse-spark-1.2:
+        name: "PAYG Meta · Spark 1.2"
         thinking: { mode: anthropic-adaptive, efforts: [low, medium, high, xhigh] }
         cost: { input: 1.25, output: 4.25, cacheRead: 0.15, cacheWrite: 0 }
       muse-spark-1.2-contributor:
+        name: "PAYG Meta · Spark 1.2 Contrib"
         thinking: { mode: anthropic-adaptive, efforts: [low, medium, high, xhigh] }
         cost: { input: 0.1, output: 0.2, cacheRead: 0.002, cacheWrite: 0 }
       muse-spark-1.1:
+        name: "PAYG Meta · Spark 1.1"
         thinking: { mode: anthropic-adaptive, efforts: [low, medium, high, xhigh] }
         cost: { input: 1.25, output: 4.25, cacheRead: 0.15, cacheWrite: 0 }
       # Fireworks AI models via api-keys.openai-compatibility on the hub (https://api.fireworks.ai/inference/v1).
       fireworks/deepseek-v4.1-flash-ultrafast:
+        name: "Sub Nexus · V4.1 Flash Ultrafast"
         cost: { input: 1.2, output: 4.8, cacheRead: 0.024, cacheWrite: 0 }
       fireworks/deepseek-v4.1-flash:
+        name: "Sub Nexus · V4.1 Flash"
         cost: { input: 0.3, output: 1.2, cacheRead: 0.006, cacheWrite: 0 }
       fireworks/deepseek-v4.1-flash-flex:
+        name: "Sub Nexus · V4.1 Flash Flex"
         cost: { input: 0.15, output: 0.6, cacheRead: 0.003, cacheWrite: 0 }
+      fireworks/auto:
+        name: "Sub Nexus · Auto"
+      fireworks/glm-5.3:
+        name: "Sub Nexus · GLM 5.3"
+      fireworks/glm-5.3-fast:
+        name: "Sub Nexus · GLM 5.3 Fast"
+      fireworks/glm-5.3-flash:
+        name: "Sub Nexus · GLM 5.3 Flash"
+      fireworks/gpt-oss-120b:
+        name: "Sub Nexus · GPT OSS 120B"
+      fireworks/kimi-k3-fast:
+        name: "Sub Nexus · K3 Fast"
+      fireworks/kimi-k3.1-pro:
+        name: "Sub Nexus · K3.1 Pro"
+      fireworks/kimi-k3.1-pro-ultrafast:
+        name: "Sub Nexus · K3.1 Pro Ultrafast"
+      fireworks/minimax-m3.1-flash:
+        name: "Sub Nexus · MiniMax M3.1 Flash"
+      fireworks/minimax-m4:
+        name: "Sub Nexus · MiniMax M4"
+      fireworks/qwen4-max:
+        name: "Sub Nexus · Qwen4 Max"
+      # OMP Pass (Stencil Cloud) models via the hub (https://cloud.stencil.so/v1).
+      stencil/anthropic/claude-opus-5-6:
+        name: "Sub OMP Pass · Opus 5.6"
+        contextWindow: 1000000
+        maxTokens: 128000
+        input: [text, image]
+        thinking: { mode: anthropic-adaptive, efforts: [low, medium, high, xhigh, max], defaultLevel: low }
+        cost: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 }
+      stencil/deepseek/deepseek-v4.1-flash:
+        name: "Sub OMP Pass · V4.1 Flash"
+        cost: { input: 0.15, output: 0.6, cacheRead: 0.003, cacheWrite: 0 }
+      stencil/anthropic/claude-fable-5-2:
+        name: "Sub OMP Pass · Fable 5.2"
+      stencil/anthropic/claude-haiku-5-5:
+        name: "Sub OMP Pass · Haiku 5.5"
+      stencil/anthropic/claude-opus-5-5:
+        name: "Sub OMP Pass · Opus 5.5"
+      stencil/anthropic/claude-sonnet-5-5:
+        name: "Sub OMP Pass · Sonnet 5.5"
+      stencil/anthropic/claude-sonnet-5-6:
+        name: "Sub OMP Pass · Sonnet 5.6"
+      stencil/google/gemini-4-carbon:
+        name: "Sub OMP Pass · Gemini 4 Carbon"
+      stencil/google/gemini-4-helium:
+        name: "Sub OMP Pass · Gemini 4 Helium"
+      stencil/google/gemini-4-hydrogen:
+        name: "Sub OMP Pass · Gemini 4 Hydrogen"
+      stencil/google/gemini-4-neon:
+        name: "Sub OMP Pass · Gemini 4 Neon"
+      stencil/meta/muse-glimmer-1.5:
+        name: "Sub OMP Pass · Glimmer 1.5"
+      stencil/openai/gpt-6-astra:
+        name: "Sub OMP Pass · GPT-6 Astra"
+      stencil/openai/gpt-6-luna:
+        name: "Sub OMP Pass · GPT-6 Luna"
+      stencil/openai/gpt-6.1-terra:
+        name: "Sub OMP Pass · GPT-6.1 Terra"
+      stencil/openai/gpt-6.2-astra:
+        name: "Sub OMP Pass · GPT-6.2 Astra"
+      stencil/openai/gpt-6.2-sol:
+        name: "Sub OMP Pass · GPT-6.2 Sol"
+      stencil/openai/gpt-6.3-astra:
+        name: "Sub OMP Pass · GPT-6.3 Astra"
       # OpenRouter ultrafast DeepSeek Nitro fallback via api-keys.openai-compatibility on the hub (https://openrouter.ai/api/v1).
       openrouter/deepseek-v4.1-flash-ultrafast:
+        name: "PAYG OpenRtr · V4.1 Flash Ultrafast"
         cost: { input: 0.375, output: 1.5, cacheRead: 0.0075, cacheWrite: 0 }

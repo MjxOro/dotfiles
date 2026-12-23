@@ -2,8 +2,16 @@
   "logoAnimation": "off",
   "customModels": [
     {
+      "model": "claude-opus-5-6",
+      "displayName": "Sub Claude · Opus 5.6",
+      "baseUrl": "https://cliproxy.risktozero.sh",
+      "apiKey": "${CLIPROXY_API_KEY}",
+      "provider": "anthropic",
+      "maxOutputTokens": 128000
+    },
+    {
       "model": "claude-opus-5-5",
-      "displayName": "Claude Opus 5.5 (hub)",
+      "displayName": "Sub Claude · Opus 5.5",
       "baseUrl": "https://cliproxy.risktozero.sh",
       "apiKey": "${CLIPROXY_API_KEY}",
       "provider": "anthropic",
@@ -11,7 +19,7 @@
     },
     {
       "model": "claude-sonnet-5-5",
-      "displayName": "Claude Sonnet 5.5 (hub)",
+      "displayName": "Sub Claude · Sonnet 5.5",
       "baseUrl": "https://cliproxy.risktozero.sh",
       "apiKey": "${CLIPROXY_API_KEY}",
       "provider": "anthropic",
@@ -19,7 +27,7 @@
     },
     {
       "model": "claude-haiku-5-5",
-      "displayName": "Claude Haiku 5.5 (hub)",
+      "displayName": "Sub Claude · Haiku 5.5",
       "baseUrl": "https://cliproxy.risktozero.sh",
       "apiKey": "${CLIPROXY_API_KEY}",
       "provider": "anthropic",
@@ -27,7 +35,7 @@
     },
     {
       "model": "agy/gemini-4-hydrogen",
-      "displayName": "Gemini 4 Hydrogen (agy)",
+      "displayName": "Sub agy · Gemini 4 Hydrogen",
       "baseUrl": "https://cliproxy.risktozero.sh",
       "apiKey": "${CLIPROXY_API_KEY}",
       "provider": "anthropic",
@@ -35,7 +43,7 @@
     },
     {
       "model": "agy/gemini-4-neon",
-      "displayName": "Gemini 4 Neon (agy)",
+      "displayName": "Sub agy · Gemini 4 Neon",
       "baseUrl": "https://cliproxy.risktozero.sh",
       "apiKey": "${CLIPROXY_API_KEY}",
       "provider": "anthropic",
@@ -43,15 +51,31 @@
     },
     {
       "model": "agy/gemini-4-carbon",
-      "displayName": "Gemini 4 Carbon (agy)",
+      "displayName": "Sub agy · Gemini 4 Carbon",
       "baseUrl": "https://cliproxy.risktozero.sh",
       "apiKey": "${CLIPROXY_API_KEY}",
       "provider": "anthropic",
       "maxOutputTokens": 65536
     },
     {
+      "model": "fireworks/deepseek-v4.1-flash-ultrafast",
+      "displayName": "Sub Nexus · V4.1 Flash Ultrafast",
+      "baseUrl": "https://cliproxy.risktozero.sh",
+      "apiKey": "${CLIPROXY_API_KEY}",
+      "provider": "anthropic",
+      "maxOutputTokens": 65536
+    },
+    {
+      "model": "stencil/deepseek/deepseek-v4.1-flash",
+      "displayName": "Sub OMP Pass · V4.1 Flash",
+      "baseUrl": "https://cliproxy.risktozero.sh",
+      "apiKey": "${CLIPROXY_API_KEY}",
+      "provider": "anthropic",
+      "maxOutputTokens": 384000
+    },
+    {
       "model": "deepseek/deepseek-v4-pro",
-      "displayName": "DeepSeek V4 Pro (hub)",
+      "displayName": "PAYG OpenGW · V4 Pro",
       "baseUrl": "https://cliproxy.risktozero.sh",
       "apiKey": "${CLIPROXY_API_KEY}",
       "provider": "anthropic",
@@ -59,7 +83,7 @@
     },
     {
       "model": "deepseek/deepseek-v4.1-flash-ultrafast",
-      "displayName": "DeepSeek V4.1 Flash Ultrafast (hub)",
+      "displayName": "PAYG OpenGW · V4.1 Flash Ultrafast",
       "baseUrl": "https://cliproxy.risktozero.sh",
       "apiKey": "${CLIPROXY_API_KEY}",
       "provider": "anthropic",
@@ -67,7 +91,7 @@
     },
     {
       "model": "deepseek/deepseek-v4.1-flash-eco",
-      "displayName": "DeepSeek V4.1 Flash Eco (hub)",
+      "displayName": "PAYG OpenGW · V4.1 Flash Eco",
       "baseUrl": "https://cliproxy.risktozero.sh",
       "apiKey": "${CLIPROXY_API_KEY}",
       "provider": "anthropic",
@@ -75,7 +99,7 @@
     },
     {
       "model": "deepseek/deepseek-flash",
-      "displayName": "DeepSeek Flash (hub)",
+      "displayName": "PAYG OpenGW · DeepSeek Flash",
       "baseUrl": "https://cliproxy.risktozero.sh",
       "apiKey": "${CLIPROXY_API_KEY}",
       "provider": "anthropic",
@@ -83,7 +107,7 @@
     },
     {
       "model": "muse-wonder-1.0",
-      "displayName": "Muse Wonder 1.0 (hub)",
+      "displayName": "PAYG Meta · Wonder 1.0",
       "baseUrl": "https://cliproxy.risktozero.sh",
       "apiKey": "${CLIPROXY_API_KEY}",
       "provider": "anthropic",
@@ -91,7 +115,7 @@
     },
     {
       "model": "muse-spark-1.3",
-      "displayName": "Muse Spark 1.3 (hub)",
+      "displayName": "PAYG Meta · Spark 1.3",
       "baseUrl": "https://cliproxy.risktozero.sh",
       "apiKey": "${CLIPROXY_API_KEY}",
       "provider": "anthropic",
@@ -99,7 +123,7 @@
     },
     {
       "model": "muse-ember-1.1",
-      "displayName": "Muse Ember 1.1 (hub)",
+      "displayName": "PAYG Meta · Ember 1.1",
       "baseUrl": "https://cliproxy.risktozero.sh",
       "apiKey": "${CLIPROXY_API_KEY}",
       "provider": "anthropic",

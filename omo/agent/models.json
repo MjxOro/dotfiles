@@ -6,8 +6,33 @@
       "apiKey": "!cat \"$HOME/.config/cliproxy/api-key\"",
       "models": [
         {
+          "id": "claude-opus-5-6",
+          "name": "Sub Claude · Opus 5.6",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 1000000,
+          "maxTokens": 128000,
+          "cost": {
+            "input": 4,
+            "output": 20,
+            "cacheRead": 0.2,
+            "cacheWrite": 5
+          },
+          "compat": {
+            "supportsStrictTools": true
+          },
+          "thinkingLevelMap": {
+            "minimal": null,
+            "xhigh": "xhigh",
+            "max": "max"
+          }
+        },
+        {
           "id": "claude-opus-5-5",
-          "name": "Claude Opus 5.5 (hub)",
+          "name": "Sub Claude · Opus 5.5",
           "reasoning": true,
           "input": [
             "text",
@@ -32,7 +57,7 @@
         },
         {
           "id": "claude-sonnet-5-5",
-          "name": "Claude Sonnet 5.5 (hub)",
+          "name": "Sub Claude · Sonnet 5.5",
           "reasoning": true,
           "input": [
             "text",
@@ -57,7 +82,7 @@
         },
         {
           "id": "claude-haiku-5-5",
-          "name": "Claude Haiku 5.5 (hub)",
+          "name": "Sub Claude · Haiku 5.5",
           "reasoning": true,
           "input": [
             "text",
@@ -82,7 +107,7 @@
         },
         {
           "id": "claude-fable-5-2",
-          "name": "Claude Fable 5.2 (hub)",
+          "name": "Sub Claude · Fable 5.2",
           "reasoning": true,
           "input": [
             "text",
@@ -106,8 +131,42 @@
           }
         },
         {
+          "id": "fireworks/deepseek-v4.1-flash-ultrafast",
+          "name": "Sub Nexus · V4.1 Flash Ultrafast",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 1000000,
+          "maxTokens": 65536,
+          "cost": {
+            "input": 1.2,
+            "output": 4.8,
+            "cacheRead": 0.024,
+            "cacheWrite": 0
+          }
+        },
+        {
+          "id": "stencil/deepseek/deepseek-v4.1-flash",
+          "name": "Sub OMP Pass · V4.1 Flash",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 1000000,
+          "maxTokens": 384000,
+          "cost": {
+            "input": 0.15,
+            "output": 0.6,
+            "cacheRead": 0.003,
+            "cacheWrite": 0
+          }
+        },
+        {
           "id": "deepseek/deepseek-v4-pro",
-          "name": "DeepSeek V4 Pro (hub)",
+          "name": "PAYG OpenGW · V4 Pro",
           "reasoning": true,
           "input": [
             "text"
@@ -128,7 +187,7 @@
         },
         {
           "id": "deepseek/deepseek-flash",
-          "name": "DeepSeek Flash (hub)",
+          "name": "PAYG OpenGW · DeepSeek Flash",
           "reasoning": true,
           "input": [
             "text",
@@ -150,7 +209,7 @@
         },
         {
           "id": "deepseek/deepseek-v4.1-flash-ultrafast",
-          "name": "DeepSeek V4.1 Flash 1214 Ultrafast (hub)",
+          "name": "PAYG OpenGW · V4.1 Flash Ultrafast",
           "reasoning": true,
           "input": [
             "text",
@@ -167,7 +226,7 @@
         },
         {
           "id": "deepseek/deepseek-v4.1-flash-eco",
-          "name": "DeepSeek V4.1 Flash 1214 Eco (hub)",
+          "name": "PAYG OpenGW · V4.1 Flash Eco",
           "reasoning": true,
           "input": [
             "text",
@@ -183,8 +242,30 @@
           }
         },
         {
+          "id": "gemini-ultra-omp/neon",
+          "name": "Sub Ultra · Gemini 4 Neon",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 1000000,
+          "maxTokens": 65536,
+          "cost": {
+            "input": 3,
+            "output": 15,
+            "cacheRead": 0.15,
+            "cacheWrite": 0
+          },
+          "thinkingLevelMap": {
+            "minimal": "low",
+            "xhigh": "xhigh",
+            "max": "xhigh"
+          }
+        },
+        {
           "id": "agy/gemini-4-hydrogen",
-          "name": "Gemini 4 Hydrogen (agy)",
+          "name": "Sub agy · Gemini 4 Hydrogen",
           "reasoning": true,
           "input": [
             "text",
@@ -206,7 +287,7 @@
         },
         {
           "id": "agy/gemini-4-neon",
-          "name": "Gemini 4 Neon (agy)",
+          "name": "Sub agy · Gemini 4 Neon",
           "reasoning": true,
           "input": [
             "text",
@@ -228,7 +309,7 @@
         },
         {
           "id": "agy/gemini-4-carbon",
-          "name": "Gemini 4 Carbon (agy)",
+          "name": "Sub agy · Gemini 4 Carbon",
           "reasoning": true,
           "input": [
             "text",
@@ -250,7 +331,7 @@
         },
         {
           "id": "agy/claude-opus-5-5",
-          "name": "Claude Opus 5.5 (agy)",
+          "name": "Sub agy · Opus 5.5",
           "reasoning": true,
           "input": [
             "text",
@@ -272,7 +353,7 @@
         },
         {
           "id": "agy/claude-sonnet-5-5",
-          "name": "Claude Sonnet 5.5 (agy)",
+          "name": "Sub agy · Sonnet 5.5",
           "reasoning": true,
           "input": [
             "text",
@@ -294,7 +375,7 @@
         },
         {
           "id": "agy/gemini-pro-orchestrator",
-          "name": "Gemini Pro Orchestrator (agy)",
+          "name": "Sub agy · Orchestrator",
           "reasoning": true,
           "input": [
             "text",
@@ -311,7 +392,7 @@
         },
         {
           "id": "agy/gemini-pro-orchestrator-argon",
-          "name": "Gemini Pro Orchestrator Argon (agy)",
+          "name": "Sub agy · Orchestrator Argon",
           "reasoning": true,
           "input": [
             "text",
@@ -328,7 +409,7 @@
         },
         {
           "id": "agy/gemini-pro-orchestrator-neon",
-          "name": "Gemini Pro Orchestrator Neon (agy)",
+          "name": "Sub agy · Orchestrator Neon",
           "reasoning": true,
           "input": [
             "text",
@@ -345,7 +426,7 @@
         },
         {
           "id": "muse-ember-1.1",
-          "name": "Muse Ember 1.1 (hub)",
+          "name": "PAYG Meta · Ember 1.1",
           "reasoning": true,
           "input": [
             "text",
@@ -367,7 +448,7 @@
         },
         {
           "id": "muse-ember-1.0",
-          "name": "Muse Ember 1.0 (hub)",
+          "name": "PAYG Meta · Ember 1.0",
           "reasoning": true,
           "input": [
             "text",
@@ -389,7 +470,7 @@
         },
         {
           "id": "muse-spark-1.3",
-          "name": "Muse Spark 1.3 (hub)",
+          "name": "PAYG Meta · Spark 1.3",
           "reasoning": true,
           "input": [
             "text",
@@ -411,7 +492,7 @@
         },
         {
           "id": "muse-spark-1.3-contributor",
-          "name": "Muse Spark 1.3 Contributor (hub)",
+          "name": "PAYG Meta · Spark 1.3 Contrib",
           "reasoning": true,
           "input": [
             "text",
@@ -433,7 +514,7 @@
         },
         {
           "id": "muse-spark-1.2",
-          "name": "Muse Spark 1.2 (hub)",
+          "name": "PAYG Meta · Spark 1.2",
           "reasoning": true,
           "input": [
             "text",
@@ -455,7 +536,7 @@
         },
         {
           "id": "muse-spark-1.2-contributor",
-          "name": "Muse Spark 1.2 Contributor (hub)",
+          "name": "PAYG Meta · Spark 1.2 Contrib",
           "reasoning": true,
           "input": [
             "text",
@@ -477,7 +558,7 @@
         },
         {
           "id": "muse-spark-1.1",
-          "name": "Muse Spark 1.1 (hub)",
+          "name": "PAYG Meta · Spark 1.1",
           "reasoning": true,
           "input": [
             "text"
@@ -498,7 +579,7 @@
         },
         {
           "id": "muse-wonder-1.0",
-          "name": "Muse Wonder 1.0 (hub)",
+          "name": "PAYG Meta · Wonder 1.0",
           "reasoning": true,
           "input": [
             "text",
@@ -520,7 +601,7 @@
         },
         {
           "id": "muse-wonder-1.0-contributor",
-          "name": "Muse Wonder 1.0 Contributor (hub)",
+          "name": "PAYG Meta · Wonder 1.0 Contrib",
           "reasoning": true,
           "input": [
             "text",
@@ -542,7 +623,7 @@
         },
         {
           "id": "muse-wonder-full-1.0",
-          "name": "Muse Wonder Full 1.0 (hub)",
+          "name": "PAYG Meta · WonderFull 1.0",
           "reasoning": true,
           "input": [
             "text",
@@ -564,7 +645,7 @@
         },
         {
           "id": "muse-wonder-full-1.0-contributor",
-          "name": "Muse Wonder Full 1.0 Contributor (hub)",
+          "name": "PAYG Meta · WonderFull 1.0 Contrib",
           "reasoning": true,
           "input": [
             "text",

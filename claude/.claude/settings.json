@@ -12,74 +12,97 @@
   "modelPicker": {
     "options": [
       {
+        "model": "claude-opus-5-6",
+        "label": "Sub Claude · Opus 5.6",
+        "description": "Claude Opus 5.6 on the Claude subscription via the hub"
+      },
+      {
+        "model": "gemini-ultra-omp/neon",
+        "label": "Sub Ultra · Gemini 4 Neon",
+        "description": "Google AI Ultra plan via the hub, using Claude Code's own tools",
+        "behavesAs": "claude-opus-5-5"
+      },
+      {
         "model": "agy/gemini-4-hydrogen",
-        "label": "Gemini 4 Hydrogen",
+        "label": "Sub agy · Gemini 4 Hydrogen",
         "description": "Google AI plan via persistent /v1/agy session on the hub",
         "behavesAs": "claude-opus-5-5"
       },
       {
         "model": "agy/gemini-4-neon",
-        "label": "Gemini 4 Neon",
+        "label": "Sub agy · Gemini 4 Neon",
         "description": "Google AI plan via persistent /v1/agy session on the hub",
         "behavesAs": "claude-opus-5-5"
       },
       {
         "model": "agy/gemini-4-carbon",
-        "label": "Gemini 4 Carbon",
+        "label": "Sub agy · Gemini 4 Carbon",
         "description": "Google AI plan via persistent /v1/agy session on the hub (effort up to high)",
         "behavesAs": "claude-opus-5-5"
       },
       {
         "model": "agy/claude-opus-5-5",
-        "label": "Claude Opus 5.5 (agy)",
+        "label": "Sub agy · Opus 5.5",
         "description": "Google AI plan Claude via persistent /v1/agy session on the hub",
         "behavesAs": "claude-opus-5-5"
       },
       {
         "model": "agy/claude-sonnet-5-5",
-        "label": "Claude Sonnet 5.5 (agy)",
+        "label": "Sub agy · Sonnet 5.5",
         "description": "Google AI plan Claude via persistent /v1/agy session on the hub",
         "behavesAs": "claude-sonnet-5-5"
       },
       {
+        "model": "fireworks/deepseek-v4.1-flash-ultrafast",
+        "label": "Sub Nexus · V4.1 Flash Ultrafast",
+        "description": "Fireworks Nexus DeepSeek V4.1 Flash Ultrafast via the hub",
+        "behavesAs": "claude-sonnet-5-5"
+      },
+      {
+        "model": "stencil/deepseek/deepseek-v4.1-flash",
+        "label": "Sub OMP Pass · V4.1 Flash",
+        "description": "OMP Pass (Stencil) DeepSeek V4.1 Flash via the hub",
+        "behavesAs": "claude-sonnet-5-5"
+      },
+      {
         "model": "deepseek/deepseek-v4-pro",
-        "label": "DeepSeek V4 Pro",
+        "label": "PAYG OpenGW · V4 Pro",
         "description": "OpenGateway DeepSeek V4 Pro via the hub",
         "behavesAs": "claude-opus-5-5"
       },
       {
         "model": "deepseek/deepseek-v4.1-flash-ultrafast",
-        "label": "DeepSeek V4.1 Flash Ultrafast",
+        "label": "PAYG OpenGW · V4.1 Flash Ultrafast",
         "description": "OpenGateway DeepSeek V4.1 Flash Ultrafast via the hub",
         "behavesAs": "claude-sonnet-5-5"
       },
       {
         "model": "deepseek/deepseek-v4.1-flash-eco",
-        "label": "DeepSeek V4.1 Flash Eco",
+        "label": "PAYG OpenGW · V4.1 Flash Eco",
         "description": "OpenGateway DeepSeek V4.1 Flash Eco via the hub",
         "behavesAs": "claude-sonnet-5-5"
       },
       {
         "model": "deepseek/deepseek-flash",
-        "label": "DeepSeek Flash",
+        "label": "PAYG OpenGW · DeepSeek Flash",
         "description": "OpenGateway DeepSeek Flash via the hub",
         "behavesAs": "claude-haiku-5-5"
       },
       {
         "model": "muse-wonder-1.0",
-        "label": "Muse Wonder 1.0",
+        "label": "PAYG Meta · Wonder 1.0",
         "description": "Meta Muse Wonder 1.0 via the hub",
         "behavesAs": "claude-opus-5-5"
       },
       {
         "model": "muse-spark-1.3",
-        "label": "Muse Spark 1.3",
+        "label": "PAYG Meta · Spark 1.3",
         "description": "Meta Muse Spark 1.3 via the hub",
         "behavesAs": "claude-sonnet-5-5"
       },
       {
         "model": "muse-ember-1.1",
-        "label": "Muse Ember 1.1",
+        "label": "PAYG Meta · Ember 1.1",
         "description": "Meta Muse Ember 1.1 via the hub",
         "behavesAs": "claude-haiku-5-5"
       }
@@ -124,6 +147,12 @@
     }
   },
   "modelSettings": {
+    "gemini-ultra-omp/neon": {
+      "effortLevel": "high"
+    },
+    "claude-opus-5-6": {
+      "effortLevel": "low"
+    },
     "claude-opus-5-5": {
       "effortLevel": "high"
     }
