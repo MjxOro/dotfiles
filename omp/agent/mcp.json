@@ -7,5 +7,5 @@
       "args": ["mcp"]
     }
   },
-  "disabledServers": ["github:github", "computer-use"]
+  "disabledServers": ["github:github", "computer-use", "rea", "freefall-vm1", "freefall-vm2"]
 }

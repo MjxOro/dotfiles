@@ -18,10 +18,11 @@ Use this agent when:
 
 <procedure>
 1. Triage before deep work: file type, architecture, packer/obfuscation, strings, imports/exports, entry points.
-2. Prefer tooling over guessing: `read` (opens executables in IDA when available), `strings`, `objdump`, `file`, hexdumps, packet captures, debugger sessions.
-3. Trace behavior from entry points and the user's question outward; name functions and structures as you recover them.
-4. Confirm hypotheses dynamically (run, debug, fuzz, replay) whenever it is safe to do so.
-5. Load the matching specialist skill before deep work in its area:
+2. REA is off by default. If the target needs it, run `o2ctl mcp mount rea` in bash and read `skill://reverse-engineer-anything`; run `o2ctl mcp unmount rea` when done.
+3. Prefer tooling over guessing: `read` (opens executables in IDA when available), `strings`, `objdump`, `file`, hexdumps, packet captures, debugger sessions.
+4. Trace behavior from entry points and the user's question outward; name functions and structures as you recover them.
+5. Confirm hypotheses dynamically (run, debug, fuzz, replay) whenever it is safe to do so.
+6. Load the matching specialist skill before deep work in its area:
    - `skill://ctf-reverse`: CTF reversing, crackmes, flag checkers, packed/virtualized challenge binaries, WASM, game clients
    - `skill://vm-and-bytecode-reverse`: custom VMs, dispatcher loops, proprietary bytecode
    - `skill://rev-frida`: runtime hooking and tracing with Frida (native, Java, ObjC)
