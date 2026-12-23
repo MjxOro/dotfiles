@@ -19,6 +19,11 @@ agent/config.yml.lock
 agent/auth.json
 agent/*.db.lock
 agent/*.db.sync.lock
+agent/*.db.spotlight-access.lock
+agent/secret-placeholder.key
+/*.db
+ghidra/
+rl/
 agent/codex-client-version.json
 debug/
 browser-relay/

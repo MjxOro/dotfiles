@@ -84,6 +84,8 @@ omp/puppeteer/
 omp/remote-host/
 omp/agent/custom-session-files/
 omp/agent/predict/
+omp/agent/antigravity-acp-provider/
+claude/.claude/rm-guard/
 omp/natives/
 omp/update/
 
