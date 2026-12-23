@@ -1,6 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "cliproxy/claude-opus-5-5",
+  "model": "cliproxy/gemini-ultra-omp/neon",
   "small_model": "cliproxy/deepseek/deepseek-v4.1-flash-ultrafast",
   "provider": {
     "cliproxy": {

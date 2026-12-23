@@ -1,8 +1,7 @@
 ---
 name: reverse-engineer
 description: Reverse-engineering specialist for binaries, firmware, obfuscated or minified code, network protocols and undocumented file formats. Returns evidence-backed findings.
-model:
-  - zhipu-coding-plan/glm-5.3
+model: "@task"
 thinkingLevel: high
 autoloadSkills:
   - binary-analysis-patterns

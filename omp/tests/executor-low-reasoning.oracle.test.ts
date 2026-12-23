@@ -18,9 +18,14 @@ const EXTENSION_PATH = path.join(
 );
 const ALIASES_ZSH_PATH = path.join(REPO_ROOT, "zsh", "aliases.zsh");
 
-const EXECUTOR_MODEL = "cliproxy/deepseek/deepseek-v4.1-flash-ultrafast";
-const ARCHITECT_MODEL = "cliproxy/agy/gemini-4-neon";
-const ARCHITECT_FALLBACK_MODEL = "cliproxy/agy/gemini-helium";
+const EXECUTOR_MODEL = "cliproxy/fireworks/deepseek-v4.1-flash-ultrafast";
+const ARCHITECT_MODEL = "cliproxy/gemini-ultra-omp/neon";
+const ARCHITECT_FALLBACK_MODEL = "cliproxy/agy/gemini-4-neon";
+const DEEPSEEK_ORDER = [
+  EXECUTOR_MODEL,
+  "cliproxy/deepseek/deepseek-v4.1-flash-ultrafast",
+  "cliproxy/stencil/deepseek/deepseek-v4.1-flash",
+];
 
 const ENV_KEYS = [
   "OMP_BIN",
@@ -211,24 +216,24 @@ function stripEffortSuffix(selector: string): string {
   return idx > 0 ? selector.slice(0, idx) : selector;
 }
 
-describe("config.yml executor low-reasoning & architect xhigh pins", () => {
-  test("pins DeepSeek executor roles and defaultThinkingLevel to low while keeping Neon architect at xhigh", () => {
+describe("config.yml executor high-reasoning & architect xhigh pins", () => {
+  test("runs a frontier orchestrator with DeepSeek subagents at high while keeping Neon architect at xhigh", () => {
     const cfg = parseYaml(CONFIG_YML_PATH);
-    expect(cfg?.modelRoles?.default).toBe(`${EXECUTOR_MODEL}:low`);
-    expect(cfg?.modelRoles?.task).toBe(`${EXECUTOR_MODEL}:low`);
-    expect(cfg?.modelRoles?.smol).toBe(`${EXECUTOR_MODEL}:low`);
-    expect(cfg?.defaultThinkingLevel).toBe("low");
+    expect(cfg?.modelRoles?.default).toBe(`${ARCHITECT_MODEL}:high`);
+    expect(cfg?.modelRoles?.task).toBe(`${EXECUTOR_MODEL}:high`);
+    expect(cfg?.modelRoles?.smol).toBe(`${EXECUTOR_MODEL}:high`);
+    expect(cfg?.defaultThinkingLevel).toBe("high");
     expect(cfg?.modelRoles?.plan).toBe(`${ARCHITECT_MODEL}:xhigh`);
   });
 
   test("preserves non-executor modelRoles, fallbackChains without :high suffixes, and security invariants", () => {
     const cfg = parseYaml(CONFIG_YML_PATH);
 
-    expect(cfg?.modelRoles?.slow).toBe("cliproxy/claude-opus-5-5:high");
-    expect(cfg?.modelRoles?.review).toBe("cliproxy/agy/gemini-4-neon:high");
-    expect(cfg?.modelRoles?.designer).toBe("cliproxy/claude-opus-5-5:high");
-    expect(cfg?.modelRoles?.vision).toBe("cliproxy/agy/gemini-4-neon:high");
-    expect(cfg?.modelRoles?.commit).toBe("cliproxy/claude-haiku-5-5:low");
+    expect(cfg?.modelRoles?.slow).toBe("cliproxy/gemini-ultra-omp/neon:high");
+    expect(cfg?.modelRoles?.review).toBe("cliproxy/gemini-ultra-omp/neon:xhigh");
+    expect(cfg?.modelRoles?.designer).toBe("cliproxy/gemini-ultra-omp/neon:high");
+    expect(cfg?.modelRoles?.vision).toBe("cliproxy/gemini-ultra-omp/neon:xhigh");
+    expect(cfg?.modelRoles?.commit).toBe(cfg?.modelRoles?.smol);
     expect(cfg?.modelRoles?.pstack_gemini).toBe("cliproxy/agy/gemini-4-hydrogen:xhigh");
     expect(cfg?.modelRoles?.pstack_deepseek).toBe("cliproxy/deepseek/deepseek-v4-pro:high");
 
@@ -257,10 +262,12 @@ describe("config.yml executor low-reasoning & architect xhigh pins", () => {
     const modelsCfg = parseYaml(MODELS_YML_PATH);
     const overrides = modelsCfg?.providers?.cliproxy?.modelOverrides ?? {};
 
+    expect(overrides["fireworks/deepseek-v4.1-flash-ultrafast"]).toBeDefined();
     expect(overrides["deepseek/deepseek-v4.1-flash-ultrafast"]).toBeDefined();
-    expect(overrides["deepseek/deepseek-v4.1-flash-eco"]).toBeDefined();
+    expect(overrides["stencil/deepseek/deepseek-v4.1-flash"]).toBeDefined();
+    expect(overrides["gemini-ultra-omp/neon"]?.thinking?.efforts).toContain("xhigh");
     expect(overrides["agy/gemini-4-neon"]?.thinking?.efforts).toContain("xhigh");
-    expect(overrides["agy/gemini-helium"]?.thinking?.efforts).toContain("xhigh");
+    expect(overrides["claude-opus-5-6"]).toBeDefined();
   });
 });
 
@@ -296,8 +303,8 @@ describe("pstack/models.md cross-file consistency", () => {
   });
 });
 
-describe("neon-verifier-loop.ts executor low-reasoning & architect xhigh invariants", () => {
-  test("records active_thinking=low and DeepSeek selected_model across fresh trace, gate FAIL, and gate PASS while running Neon at xhigh", async () => {
+describe("neon-verifier-loop.ts executor high-reasoning & architect xhigh invariants", () => {
+  test("records active_thinking=high and DeepSeek selected_model across fresh trace, gate FAIL, and gate PASS while running Neon at xhigh", async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "omp-low-oracle-"));
     const repoDir = path.join(tmpDir, "repo");
     fs.mkdirSync(repoDir, { recursive: true });
@@ -342,7 +349,7 @@ describe("neon-verifier-loop.ts executor low-reasoning & architect xhigh invaria
           // Verify trace written after plan_and_oracle.
           const trace1 = readJson(tracePath);
           expect(trace1.active_model).toBe(EXECUTOR_MODEL);
-          expect(trace1.active_thinking).toBe("low");
+          expect(trace1.active_thinking).toBe("high");
           expect(trace1.decisions.at(-1)?.prev_model).toBe(ARCHITECT_MODEL);
           expect(trace1.decisions.at(-1)?.selected_model).toBe(EXECUTOR_MODEL);
 
@@ -350,7 +357,7 @@ describe("neon-verifier-loop.ts executor low-reasoning & architect xhigh invaria
           const failStop = await h.sessionStop({}, ctx);
           expect(failStop?.decision).toBe("block");
           const trace2 = readJson(tracePath);
-          expect(trace2.active_thinking).toBe("low");
+          expect(trace2.active_thinking).toBe("high");
           expect(trace2.decisions.at(-1)?.selected_model).toBe(EXECUTOR_MODEL);
 
           // Gate PASS after sentinel exists.
@@ -358,7 +365,7 @@ describe("neon-verifier-loop.ts executor low-reasoning & architect xhigh invaria
           const passStop = await h.sessionStop({}, ctx);
           expect(passStop).toBeUndefined();
           const trace3 = readJson(tracePath);
-          expect(trace3.active_thinking).toBe("low");
+          expect(trace3.active_thinking).toBe("high");
           expect(trace3.decisions.at(-1)?.selected_model).toBe(EXECUTOR_MODEL);
         }
       );
@@ -367,7 +374,7 @@ describe("neon-verifier-loop.ts executor low-reasoning & architect xhigh invaria
     }
   });
 
-  test("overwrites stale active_thinking=high in pre-existing trace and still honors DEEPSEEK_THINKING_LABEL override", async () => {
+  test("overwrites stale active_thinking=low in pre-existing trace and still honors DEEPSEEK_THINKING_LABEL override", async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "omp-low-trace-override-"));
     const repoDir = path.join(tmpDir, "repo");
     fs.mkdirSync(repoDir, { recursive: true });
@@ -387,7 +394,7 @@ describe("neon-verifier-loop.ts executor low-reasoning & architect xhigh invaria
       JSON.stringify({
         active_tier: "T1",
         active_model: EXECUTOR_MODEL,
-        active_thinking: "high",
+        active_thinking: "low",
         last_turn_ts: 1,
         cached_context_tokens: 0,
         decisions: [],
@@ -413,7 +420,7 @@ describe("neon-verifier-loop.ts executor low-reasoning & architect xhigh invaria
             undefined,
             ctx
           );
-          expect(readJson(tracePath).active_thinking).toBe("low");
+          expect(readJson(tracePath).active_thinking).toBe("high");
         }
       );
 
@@ -443,7 +450,7 @@ describe("neon-verifier-loop.ts executor low-reasoning & architect xhigh invaria
     }
   });
 
-  test("falls back from gemini-4-neon to gemini-helium at the same xhigh effort", async () => {
+  test("neon_architect falls back from gemini-ultra-omp/neon to agy/gemini-4-neon at the same xhigh effort", async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "omp-low-fallback-"));
     const repoDir = path.join(tmpDir, "repo");
     fs.mkdirSync(repoDir, { recursive: true });
@@ -455,7 +462,7 @@ describe("neon-verifier-loop.ts executor low-reasoning & architect xhigh invaria
 
     writeFakeOmp(fakeOmp, argsLogPath, {
       sentinelPath: path.join(repoDir, "done.flag"),
-      failOnModelSubstring: "gemini-4-neon",
+      failOnModelSubstring: "gemini-ultra-omp/neon",
     });
 
     try {
@@ -494,7 +501,7 @@ describe("neon-verifier-loop.ts executor low-reasoning & architect xhigh invaria
     }
   });
 
-  test("before_agent_start protocol states low executor reasoning and xhigh architect with no :high pin", async () => {
+  test("before_agent_start protocol states high executor reasoning and xhigh architect with no :high pin", async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "omp-low-protocol-"));
     const eventsPath = path.join(tmpDir, "rl", "events.jsonl");
 
@@ -506,19 +513,18 @@ describe("neon-verifier-loop.ts executor low-reasoning & architect xhigh invaria
           const ctx = h.makeCtx(tmpDir, "oracle-proto-1");
 
           const res = h.beforeAgentStart(
-            { reason: "prompt", prompt: "Update config defaults for executor reasoning" },
+            { reason: "prompt", prompt: "Implement config defaults for executor reasoning" },
             ctx
           );
           const content = String(res?.message?.content ?? "");
           expect(res?.message?.customType).toBe("neon-architect-protocol");
           expect(content).toContain("neon_architect");
           expect(content).toContain("Gemini 4 Neon");
-          expect(content).toMatch(/\blow\b/i);
+          expect(content).toContain("DEEPSEEK EXECUTOR (high)");
+          expect(content).toContain("you execute at high reasoning");
           expect(content).toMatch(/\bxhigh\b/i);
           expect(content).not.toMatch(/:high\b/i);
           expect(content).not.toMatch(/:max\b/i);
-          expect(content).not.toMatch(/\bhigh reasoning\b/i);
-          expect(content).not.toMatch(/\bat high\b/i);
 
           h.runCommand("neon-verify", "status", ctx);
           expect(h.notifications.at(-1)?.message).toContain(`model=${ARCHITECT_MODEL}:xhigh`);
@@ -573,14 +579,6 @@ describe("neon-verifier-loop.ts executor low-reasoning & architect xhigh invaria
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
-  });
-
-  test("extension source removes hardcoded high defaults for loadTraceFile and DEEPSEEK_THINKING_LABEL", () => {
-    const src = fs.readFileSync(EXTENSION_PATH, "utf8");
-
-    expect(src).not.toContain("deepseek-v4.1-flash-ultrafast:high");
-    expect(src).not.toMatch(/active_thinking\s*:\s*["']high["']/);
-    expect(src).not.toMatch(/readEnv\s*\(\s*["']DEEPSEEK_THINKING_LABEL["']\s*,\s*["']high["']\s*\)/);
   });
 });
 

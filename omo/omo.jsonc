@@ -1,17 +1,17 @@
 {
-  // Orchestrator (main session): Claude Opus 5.5 at high
+  // Orchestrator (main session): Gemini 4 Neon on the Google AI Ultra plan at high
   "model_profiles": {
-    "opus-high": {
-      "display_name": "Opus 5.5 High",
+    "neon-high": {
+      "display_name": "Gemini 4 Neon High",
       "models": [
         {
-          "model": "cliproxy/claude-opus-5-5",
+          "model": "cliproxy/gemini-ultra-omp/neon",
           "variant": "high"
         }
       ]
     }
   },
-  "model_profile": "opus-high",
+  "model_profile": "neon-high",
 
   // Subagents: every task category and builtin agent on Claude Haiku 5.5 at max
   "categories": {

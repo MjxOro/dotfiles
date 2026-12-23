@@ -8,7 +8,7 @@
     "pr": "",
     "sessionUrl": false
   },
-  "model": "opus",
+  "model": "gemini-ultra-omp/neon",
   "modelPicker": {
     "options": [
       {

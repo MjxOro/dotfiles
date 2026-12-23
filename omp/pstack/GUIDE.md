@@ -55,10 +55,10 @@ flowchart TD
 | Coordinator | Owns the task, the todo list and every subagent. Never writes code itself. | A Cursor chat or Project with `/poteto-mode` as a custom mode | omp in a herdr pane; type `/skill:poteto-mode` |
 | Playbooks | 22 step lists: bug fix, feature, refactor, perf, prototype, investigation, babysit a PR, autopilot, overnight run, and more | `skills/poteto-mode/playbooks/` | same files in `upstream/` |
 | `worker.md` | Rules every subagent reads first: the brief is the whole bar, never ask the human, open PRs ready for review | same | same |
-| `poteto-agent` | The subagent type for delegates. It reads `poteto-mode` before working. | Cursor subagent | `omp/agent/agents/poteto-agent.md`, Opus 5.5 xhigh |
+| `poteto-agent` | The subagent type for delegates. It reads `poteto-mode` before working. | Cursor subagent | `omp/agent/agents/poteto-agent.md`, the machine's `task` role (DeepSeek) at high |
 | `comment-sicko` | Read-only reviewer that strips comments and flags code that needs one to make sense | Cursor subagent | `omp/agent/agents/comment-sicko.md` |
 | Isolated workers | One machine or checkout per worker, so parallel agents don't overwrite each other | Cursor cloud agents (one VM each) | `isolated: true` task subagents (own checkout), or `herdr-worker.sh` (own worktree, herdr workspace and omp, visible and steerable) |
-| Model per role | Which model codes, judges and reviews | `/setup-pstack` writes a Cursor rule | `models.md`: Opus 5.5 for code; panels mix Opus 5.5 and DeepSeek V4 Pro through the cliproxy hub with Gemini 4 Hydrogen run by the `agy` agent (Google's Antigravity CLI on this machine) |
+| Model per role | Which model codes, judges and reviews | `/setup-pstack` writes a Cursor rule | `models.md`: the `task` role (DeepSeek) for code, Gemini 4 Hydrogen for judgment; panels mix DeepSeek V4 Pro with Gemini 4 Hydrogen, both through the cliproxy hub |
 | Verification skill | A project-specific way to launch, drive and check the real app | `/create-verification-skill` | same, written to `.claude/skills/verify-<app>/` in the project |
 | Long runs | Keep going until the finish condition passes | Cursor `/loop` and Automations | No wake loop in omp. The coordinator keeps going until the check passes, and herdr workers outlive the turn. |
 | Slack | Bots read issue threads, reproduce bugs and reply with proof | Benny automation | Not set up yet; see README, Slack |
@@ -70,7 +70,7 @@ The team isn't a fixed list of agents that sit waiting. The coordinator hires fo
 ```mermaid
 flowchart TD
   You --> Lead["Coordinator (lead)<br/>omp + /skill:poteto-mode<br/>plans, delegates, checks proof; never codes"]
-  Lead --> Eng["Engineers: poteto-agent<br/>Opus 5.5 xhigh, one per piece of work"]
+  Lead --> Eng["Engineers: poteto-agent<br/>DeepSeek high, one per piece of work"]
   Lead --> Owners["PR owners: herdr workers<br/>one per PR in autopilot, live for hours"]
   Lead --> Arena["arena: 3 runners, different vendors,<br/>same task; 1 judge merges the best parts"]
   Lead --> Interr["interrogate: 3 reviewers, different vendors,<br/>try to break the diff"]
@@ -100,7 +100,7 @@ Add an agent when a role keeps coming back with the same instructions, tools or 
 name: verifier
 description: Proves a change works by driving the real app. Use after a delegate reports done.
 tools: read, grep, find, bash
-model: cliproxy/claude-opus-5-5
+model: "@task"
 thinking-level: high
 autoloadSkills: [verify-myapp]
 ---

@@ -2,19 +2,19 @@ theme:
   dark: poimandres-terminal
   light: light
 modelRoles:
-  default: cliproxy/deepseek/deepseek-v4.1-flash-ultrafast:low
-  plan: cliproxy/agy/gemini-4-neon:xhigh
-  slow: cliproxy/claude-opus-5-5:high
-  review: cliproxy/agy/gemini-4-neon:high
-  designer: cliproxy/claude-opus-5-5:high
-  task: cliproxy/deepseek/deepseek-v4.1-flash-ultrafast:low
-  vision: cliproxy/agy/gemini-4-neon:high
-  smol: cliproxy/deepseek/deepseek-v4.1-flash-ultrafast:low
-  commit: cliproxy/claude-haiku-5-5:low
+  default: cliproxy/gemini-ultra-omp/neon:high
+  plan: cliproxy/gemini-ultra-omp/neon:xhigh
+  slow: cliproxy/gemini-ultra-omp/neon:high
+  review: cliproxy/gemini-ultra-omp/neon:xhigh
+  designer: cliproxy/gemini-ultra-omp/neon:high
+  task: cliproxy/fireworks/deepseek-v4.1-flash-ultrafast:high
+  vision: cliproxy/gemini-ultra-omp/neon:xhigh
+  smol: cliproxy/fireworks/deepseek-v4.1-flash-ultrafast:high
+  commit: cliproxy/fireworks/deepseek-v4.1-flash-ultrafast:high
   # Per-call model grants for pstack review panels (see ~/.omp/pstack/models.md).
   pstack_gemini: cliproxy/agy/gemini-4-hydrogen:xhigh
   pstack_deepseek: cliproxy/deepseek/deepseek-v4-pro:high
-defaultThinkingLevel: low
+defaultThinkingLevel: high
 includeModelInPrompt: false
 providers:
   cacheRetention: long
@@ -41,6 +41,9 @@ retry:
   rateLimitWalksChain: true
   fallbackRevertPolicy: cooldown-expiry
   fallbackChains:
+    cliproxy/fireworks/deepseek-v4.1-flash-ultrafast:
+      - cliproxy/deepseek/deepseek-v4.1-flash-ultrafast
+      - cliproxy/stencil/deepseek/deepseek-v4.1-flash
     cliproxy/deepseek/deepseek-v4.1-flash-ultrafast:
       - cliproxy/deepseek/deepseek-v4.1-flash-eco
       - cliproxy/agy/gemini-4-neon

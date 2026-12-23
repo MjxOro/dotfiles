@@ -14,8 +14,8 @@
 #   --brief      task brief (markdown); copied to the state dir the worker reads
 #   --base       commit or branch the worktree starts from (default HEAD)
 #   --cwd        repository to branch from (default $PWD)
-#   --model      omp model selector (default cliproxy/claude-opus-5-5)
-#   --thinking   omp thinking level (default xhigh)
+#   --model      omp model selector (default: this machine's default role)
+#   --thinking   omp thinking level (default: this machine's default level)
 #   --coordinator  omp pid to report to (default: the calling omp session)
 #
 # Prints one JSON object: name, branch, path, workspace, pane, brief, coordinator.
@@ -29,15 +29,14 @@ die() { printf 'herdr-worker: %s\n' "$*" >&2; exit 1; }
 NAME="$1"; shift
 [[ $NAME =~ ^[a-z][a-z0-9-]{0,31}$ ]] || die "name must match [a-z][a-z0-9-]{0,31}: $NAME"
 
-BRIEF="" BASE="HEAD" REPO="$PWD" MODEL="cliproxy/claude-opus-5-5" THINKING="xhigh"
+BRIEF="" BASE="HEAD" REPO="$PWD" OMP=(omp)
 COORD="${PI_TERMINAL_OWNER_PID:-}"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --brief) BRIEF="$2"; shift 2 ;;
     --base) BASE="$2"; shift 2 ;;
     --cwd) REPO="$2"; shift 2 ;;
-    --model) MODEL="$2"; shift 2 ;;
-    --thinking) THINKING="$2"; shift 2 ;;
+    --model|--thinking) OMP+=("$1" "$2"); shift 2 ;;
     --coordinator) COORD="$2"; shift 2 ;;
     *) die "unknown flag $1" ;;
   esac
@@ -73,7 +72,7 @@ WT="$(jq -r '.result.worktree.path' <<<"$created")"
 sleep 1
 
 KICKOFF="Read $WORKER_MD before anything else. You are pstack worker '$NAME' in worktree $WT on branch pstack/$NAME. Your coordinator is omp agent://$COORD. Read $BRIEF_COPY and do that task with /skill:poteto-mode rules. Commit on your branch; do not push or open a PR unless the brief says so. When you finish or are blocked, write your report to agent://$COORD: first line PASS, ISSUES, or BLOCKED, then branch, head SHA, evidence, and open questions. The coordinator may message you; act on it."
-printf -v LAUNCH 'omp --model %q --thinking %q %q' "$MODEL" "$THINKING" "$KICKOFF"
+printf -v LAUNCH '%q ' "${OMP[@]}" "$KICKOFF"
 "${H[@]}" pane run "$PANE" "$LAUNCH" >/dev/null || die "pane run failed in $PANE"
 
 jq -n --arg name "$NAME" --arg branch "pstack/$NAME" --arg path "$WT" --arg workspace "$WS" \

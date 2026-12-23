@@ -1,7 +1,7 @@
 ---
 name: agy
 description: Runs a task through Google's Antigravity CLI (agy) via the hub's /v1/agy session bridge (or locally as fallback) and returns agy's answer verbatim. The Gemini lane of pstack panels (`agy/<model>:<effort>` in ~/.omp/pstack/models.md). Start the task with `agy model: <base id>, effort: <level>`; without it, gemini-4-hydrogen at high.
-model: cliproxy/claude-haiku-5-5
+model: "@smol"
 thinking-level: low
 tools: read, agy
 ---
