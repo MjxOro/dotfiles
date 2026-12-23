@@ -359,6 +359,13 @@ function formatStatus(info: HubInfo): string {
 }
 
 export default function (pi: ExtensionAPI) {
+	// Ensure OMP Spotlight (pointed at cliproxy /v1/spotlight) has the hub key even when OMP
+	// starts outside zsh (e.g. herdr, tern, services).
+	if (!process.env.STENCIL_API_KEY?.trim()) {
+		const key = hubApiKey();
+		if (key) process.env.STENCIL_API_KEY = key;
+	}
+
 	const z = pi.zod;
 	pi.registerTool({
 		name: "agy",

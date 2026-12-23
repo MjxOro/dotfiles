@@ -19,14 +19,34 @@ includeModelInPrompt: false
 providers:
   cacheRetention: long
   cacheWarming: idle
-  cacheWarmingStrategy: keepalive
+  cacheWarmingStrategy: auto
   anthropic:
     cacheKeepalive: true
 compaction:
   enabled: true
   midTurnEnabled: false
   thresholdPercent: 90
-  keepRecentTokens: 28000
+  thresholdTokens: 250000
+  keepRecentTokens: 40000
+  spotlightTargetTokens: 120000
+  methodOrder:
+    - spotlight
+    - handoff
+  idleEnabled: true
+  idleThresholdTokens: 180000
+  idleMethodOrder:
+    - spotlight
+    - handoff
+  modelThresholds:
+    cliproxy/agy/*: "80%"
+    antigravity-acp-provider/*: "80%"
+spotlight:
+  url: https://cliproxy.risktozero.sh/v1/spotlight
+  experiment:
+    enabled: true
+    holdout: 0
+    scoreFree: 0
+    tools: []
 advisor:
   enabled: false
 prewalk:
@@ -62,6 +82,8 @@ task:
   disabledAgents: []
   autoParallel: "on"
   maxConcurrency: 4
+  # Requests per subagent run: asked to wrap up at this many, force-stopped at 1.5x.
+  softRequestBudget: 80
   # pstack: per-role models, one nested generation, isolated workers that return branches.
   perCallModel: "on"
   maxRecursionDepth: 2
