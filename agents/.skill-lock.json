@@ -103,6 +103,16 @@
       "sourceUrl": "https://github.com/cursor/plugins.git",
       "updatedAt": "2026-12-15T20:50:54.234Z"
     },
+    "tla": {
+      "commit": "e20b25530b8153d4ffe72c7a2223cafa0de75db3",
+      "installedAt": "2026-12-21T18:09:27.304Z",
+      "skillFolderHash": "ba85e493e91961f1f758d4101c920103263f3641",
+      "skillPath": "skills/tla/SKILL.md",
+      "source": "aidenybai/tla-ts",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/aidenybai/tla-ts.git",
+      "updatedAt": "2026-12-21T18:09:27.304Z"
+    },
     "vm-and-bytecode-reverse": {
       "installedAt": "2026-10-12T17:00:30.812Z",
       "skillFolderHash": "5ac00a7f21c5396b1065482d333f06e94e1dad60",

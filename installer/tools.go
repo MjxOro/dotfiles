@@ -549,6 +549,15 @@ var tools = []Tool{
 		Installed: succeeds("rea", "--version"),
 	},
 	{
+		ID: "tla", Label: "TLA+ model checker (tla-ts)", Hint: "TypeScript/JS to TLA+; requires Node 24+", Group: "AI agents",
+		Needs: []string{"nvm"},
+		Custom: map[OS]Installer{
+			anyUnix: tlaInstallUnix,
+			Windows: tlaInstallWindows,
+		},
+		Installed: cmdInstalled("tla"),
+	},
+	{
 		ID: "playwright", Label: "Playwright + browsers", Hint: "~500 MB of browsers", Group: "Extras",
 		OptIn:     func(Platform) bool { return true },
 		Needs:     []string{"bun"},
@@ -619,6 +628,37 @@ if command -v amp >/dev/null 2>&1; then
   "$HOME/.local/bin/rea" mcp add --agent amp --command "rea mcp" || true
 fi`
 	return ctx.Sh(script, nil)
+}
+
+// tlaInstallUnix installs the tla-ts CLI globally with nvm's Node and pins ~/.local/bin/tla to that
+// Node binary so non-interactive agent shells bypass older distro Node versions and cold npx.
+func tlaInstallUnix(ctx *JobContext, _ Platform) error {
+	ctx.Status("npm install -g tla@0.0.24")
+	script := `set -e
+if [ -s "$HOME/.nvm/nvm.sh" ]; then
+  export NVM_DIR="$HOME/.nvm"
+  . "$NVM_DIR/nvm.sh"
+fi
+node_bin="$(command -v node)"
+npm_bin="$(command -v npm)"
+if [ -z "$node_bin" ] || [ -z "$npm_bin" ]; then
+  echo "tla requires Node.js 24+ with npm (select the nvm tool or install Node first)" >&2
+  exit 1
+fi
+"$npm_bin" install --global tla@0.0.24
+tla_bin="$(dirname "$node_bin")/tla"
+mkdir -p "$HOME/.local/bin"
+cat > "$HOME/.local/bin/tla" <<EOF
+#!/usr/bin/env sh
+exec "$node_bin" "$tla_bin" "\$@"
+EOF
+chmod +x "$HOME/.local/bin/tla"`
+	return ctx.Sh(script, nil)
+}
+
+func tlaInstallWindows(ctx *JobContext, _ Platform) error {
+	ctx.Status("npm install -g tla@0.0.24")
+	return ctx.Run("npm", "install", "--global", "tla@0.0.24")
 }
 
 func reaInstallWindows(ctx *JobContext, _ Platform) error {
