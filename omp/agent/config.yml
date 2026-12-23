@@ -65,10 +65,20 @@ retry:
       - cliproxy/deepseek/deepseek-v4.1-flash-ultrafast
       - cliproxy/stencil/deepseek/deepseek-v4.1-flash
     cliproxy/deepseek/deepseek-v4.1-flash-ultrafast:
-      - cliproxy/deepseek/deepseek-v4.1-flash-eco
-      - cliproxy/agy/gemini-4-neon
-    cliproxy/agy/gemini-4-neon:
-      - cliproxy/agy/gemini-helium
+      - cliproxy/stencil/deepseek/deepseek-v4.1-flash
+    # Google plan first, then DeepSeek. Claude is never a fallback: its limit is too small.
+    cliproxy/gemini-ultra-omp/neon:
+      - antigravity-acp-provider/gemini-4-neon
+      - cliproxy/fireworks/deepseek-v4.1-flash-ultrafast
+      - cliproxy/deepseek/deepseek-v4.1-flash-ultrafast
+      - cliproxy/stencil/deepseek/deepseek-v4.1-flash
+    antigravity-acp-provider/gemini-4-neon:
+      - cliproxy/fireworks/deepseek-v4.1-flash-ultrafast
+      - cliproxy/deepseek/deepseek-v4.1-flash-ultrafast
+      - cliproxy/stencil/deepseek/deepseek-v4.1-flash
+    cliproxy/claude-opus-5-6:
+      - cliproxy/gemini-ultra-omp/neon
+      - antigravity-acp-provider/gemini-4-neon
 features:
   unexpectedStopDetection: true
 # Omit enabledModels intentionally: OMP 19.6.0's post-refresh scopedModels check uses

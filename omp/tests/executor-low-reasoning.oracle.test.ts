@@ -21,6 +21,7 @@ const ALIASES_ZSH_PATH = path.join(REPO_ROOT, "zsh", "aliases.zsh");
 const EXECUTOR_MODEL = "cliproxy/fireworks/deepseek-v4.1-flash-ultrafast";
 const ARCHITECT_MODEL = "cliproxy/gemini-ultra-omp/neon";
 const ARCHITECT_FALLBACK_MODEL = "cliproxy/agy/gemini-4-neon";
+const ARCHITECT_CHAIN_BACKUP = "antigravity-acp-provider/gemini-4-neon";
 const DEEPSEEK_ORDER = [
   EXECUTOR_MODEL,
   "cliproxy/deepseek/deepseek-v4.1-flash-ultrafast",
@@ -238,11 +239,9 @@ describe("config.yml executor high-reasoning & architect xhigh pins", () => {
     expect(cfg?.modelRoles?.pstack_deepseek).toBe("cliproxy/deepseek/deepseek-v4-pro:high");
 
     const chains = cfg?.retry?.fallbackChains ?? {};
-    expect(chains[EXECUTOR_MODEL]).toEqual([
-      "cliproxy/deepseek/deepseek-v4.1-flash-eco",
-      ARCHITECT_MODEL,
-    ]);
-    expect(chains[ARCHITECT_MODEL]).toEqual([ARCHITECT_FALLBACK_MODEL]);
+    expect(chains[EXECUTOR_MODEL]).toEqual(DEEPSEEK_ORDER.slice(1));
+    expect(chains[ARCHITECT_MODEL]).toEqual([ARCHITECT_CHAIN_BACKUP, ...DEEPSEEK_ORDER]);
+    expect(chains[ARCHITECT_CHAIN_BACKUP]).toEqual(DEEPSEEK_ORDER);
     for (const [key, targets] of Object.entries(chains)) {
       expect(key).not.toMatch(/:(high|max|xhigh)$/);
       for (const target of targets as string[]) {
