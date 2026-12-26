@@ -26,6 +26,7 @@ func ompComputerUseDir() string {
 func ompComputerUseInstalled(_ Platform) bool {
 	return exists(homePath(".local", "bin", "cua-doctor")) &&
 		exists(homePath(".local", "bin", "freefall-brain-launcher")) &&
+		exists(homePath(".local", "bin", "freefall-mcp-launcher")) &&
 		exists(homePath(".local", "bin", "real-chrome-relay")) &&
 		exists(homePath(".config", "freefall", "config.toml"))
 }

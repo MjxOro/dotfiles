@@ -15,23 +15,23 @@ func TestOmpComputerUseToolPlatformGating(t *testing.T) {
 	}
 	tool := tools[idx]
 
-	mac := Platform{OS: MacOS, Label: "macOS", Arch: "arm64", Pkg: "brew", Desktop: true}
-	if kind, fn := tool.method(mac); kind != customMethod || fn == nil {
-		t.Fatalf("omp-computer-use on macOS: got kind=%v fn=%v, want customMethod", kind, fn)
-	}
-	if tool.OptIn == nil || !tool.OptIn(mac) {
-		t.Errorf("omp-computer-use must be OptIn=true on macOS so unattended installs skip it by default")
-	}
-
 	for _, plat := range []Platform{
+		{OS: MacOS, Label: "macOS", Arch: "arm64", Pkg: "brew", Desktop: true},
 		{OS: Debian, Label: "Ubuntu", Arch: "amd64", Pkg: "apt", Desktop: true},
 		{OS: Arch, Label: "Arch Linux", Arch: "amd64", Pkg: "pacman", Desktop: true},
 		{OS: Linux, Label: "Linux", Arch: "amd64", Desktop: false},
-		{OS: Windows, Label: "Windows", Arch: "amd64", Desktop: true},
 	} {
-		if kind, _ := tool.method(plat); kind != noMethod {
-			t.Errorf("omp-computer-use should not be offered on %s (got kind=%v)", plat.OS, kind)
+		if kind, fn := tool.method(plat); kind != customMethod || fn == nil {
+			t.Fatalf("omp-computer-use on %s: got kind=%v fn=%v, want customMethod", plat.OS, kind, fn)
 		}
+		if tool.OptIn == nil || !tool.OptIn(plat) {
+			t.Errorf("omp-computer-use must be OptIn=true on %s so unattended installs skip it by default", plat.OS)
+		}
+	}
+
+	win := Platform{OS: Windows, Label: "Windows", Arch: "amd64", Desktop: true}
+	if kind, _ := tool.method(win); kind != noMethod {
+		t.Errorf("omp-computer-use should not be offered on Windows (got kind=%v)", kind)
 	}
 }
 
@@ -63,7 +63,7 @@ func TestOmpComputerUseInstallRunsSetupScript(t *testing.T) {
 
 	marker := filepath.Join(tmp, "setup-ran")
 	script := "#!/bin/sh\nset -eu\nmkdir -p \"$HOME/.local/bin\" \"$HOME/.config/freefall\"\n" +
-		"touch \"$HOME/.local/bin/cua-doctor\" \"$HOME/.local/bin/freefall-brain-launcher\" \"$HOME/.local/bin/real-chrome-relay\" \"$HOME/.config/freefall/config.toml\"\n" +
+		"touch \"$HOME/.local/bin/cua-doctor\" \"$HOME/.local/bin/freefall-brain-launcher\" \"$HOME/.local/bin/freefall-mcp-launcher\" \"$HOME/.local/bin/real-chrome-relay\" \"$HOME/.config/freefall/config.toml\"\n" +
 		"printf 'ok\\n' > " + marker + "\n"
 	setupPath := filepath.Join(repoDir, "setup.sh")
 	if err := os.WriteFile(setupPath, []byte(script), 0o755); err != nil {

@@ -40,7 +40,7 @@ replaced files are backed up to ~/.dotfiles_backup/<timestamp>/.
 Examples:
   ./install.sh -p nvim,zsh         Link only nvim and zsh (tools are still offered)
   ./install.sh -l -p agents        Relink the skills store and re-run the skill sync
-  ./install.sh -y --computer-use   Install defaults plus macOS OMP computer-use setup
+  ./install.sh -y --computer-use   Install defaults plus macOS/Linux OMP computer-use setup
   ./install.sh -u                  Unlink all managed dotfiles
 `
 
@@ -60,7 +60,7 @@ func parseArgs(args []string) (Options, error) {
 	flags.BoolVarP(&opts.Verbose, "verbose", "v", false, "Print each job's full log when it finishes (also VERBOSE=1)")
 	flags.StringSliceVarP(&opts.Packages, "packages", "p", nil, "Comma-separated `list` of packages to link/unlink (e.g. nvim,tmux,zsh)")
 	flags.BoolVar(&opts.InstallNvm, "install-nvm", false, "Also install nvm + Node LTS (off by default)")
-	flags.BoolVar(&opts.ComputerUse, "computer-use", false, "Also set up OMP computer use on macOS (off by default)")
+	flags.BoolVar(&opts.ComputerUse, "computer-use", false, "Also set up OMP computer use on macOS/Linux (off by default)")
 
 	if err := flags.Parse(args); err != nil {
 		return opts, fmt.Errorf("%w (see ./install.sh --help)", err)

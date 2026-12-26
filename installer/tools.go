@@ -558,11 +558,10 @@ var tools = []Tool{
 		Installed: cmdInstalled("tla"),
 	},
 	{
-		ID: "omp-computer-use", Label: "OMP Computer Use", Hint: "macOS browser-relay, real-chrome relay, and Freefall", Group: "AI agents",
-		Only:      []OS{MacOS},
+		ID: "omp-computer-use", Label: "OMP Computer Use", Hint: "macOS & Linux browser-relay, real-chrome relay, and Freefall", Group: "AI agents",
 		OptIn:     func(Platform) bool { return true },
 		Needs:     []string{"core"},
-		Custom:    map[OS]Installer{MacOS: ompComputerUseInstall},
+		Custom:    map[OS]Installer{anyUnix: ompComputerUseInstall},
 		Installed: ompComputerUseInstalled,
 	},
 	{
