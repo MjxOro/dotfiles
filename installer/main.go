@@ -162,7 +162,7 @@ func run() (int, error) {
 		}
 
 		for _, tool := range missing {
-			if tool.OptIn == nil || !tool.OptIn(platform) || (tool.ID == "nvm" && opts.InstallNvm) {
+			if tool.OptIn == nil || !tool.OptIn(platform) || (tool.ID == "nvm" && opts.InstallNvm) || (tool.ID == "omp-computer-use" && opts.ComputerUse) {
 				selected = append(selected, tool)
 			}
 		}

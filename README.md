@@ -83,6 +83,7 @@ Options:
   -v, --verbose            Print each job's full log when it finishes (also VERBOSE=1)
   -p, --packages list      Comma-separated list of packages to link/unlink (e.g. nvim,tmux,zsh)
       --install-nvm        Also install nvm + Node LTS (off by default)
+      --computer-use       Also set up OMP computer use on macOS (off by default)
 
 Short flags combine (-ly).
 ```
@@ -109,6 +110,11 @@ Unattended install (missing default tools, all packages, conflicts backed up and
 ./install.sh -y
 ```
 
+Unattended install on a personal Mac with the opt-in OMP computer-use stack (`MjxOro/omp-computer-use`):
+```bash
+./install.sh -y --computer-use
+```
+
 ## Linking Rules
 
 The installer follows these rules for linking (`installer/dotfiles.go`):
@@ -133,6 +139,7 @@ The catalog lives in `installer/tools.go`. Each tool declares how it is detected
 | Oh My Zsh | install script | install script | install script | not offered |
 | Bun (runtime for OMP and Playwright) | install script | install script | install script | PowerShell install script |
 | OMP (preselected only on headless machines), Playwright (opt-in) | `bun install -g` | `bun install -g` | `bun install -g` | `bun install -g` |
+| OMP Computer Use (opt-in, `--computer-use`) | `MjxOro/omp-computer-use` `setup.sh` | not offered | not offered | not offered |
 | nvm + Node LTS (opt-in, `--install-nvm`) | install script | install script | install script | not offered |
 | zsh as login shell | `chsh` via sudo | `chsh` via sudo | `chsh` via sudo | not offered |
 

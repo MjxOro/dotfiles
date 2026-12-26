@@ -558,6 +558,14 @@ var tools = []Tool{
 		Installed: cmdInstalled("tla"),
 	},
 	{
+		ID: "omp-computer-use", Label: "OMP Computer Use", Hint: "macOS browser-relay, real-chrome relay, and Freefall", Group: "AI agents",
+		Only:      []OS{MacOS},
+		OptIn:     func(Platform) bool { return true },
+		Needs:     []string{"core"},
+		Custom:    map[OS]Installer{MacOS: ompComputerUseInstall},
+		Installed: ompComputerUseInstalled,
+	},
+	{
 		ID: "playwright", Label: "Playwright + browsers", Hint: "~500 MB of browsers", Group: "Extras",
 		OptIn:     func(Platform) bool { return true },
 		Needs:     []string{"bun"},
